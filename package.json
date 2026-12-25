@@ -4,7 +4,7 @@
   "description": "ExpenseFlow personal expense tracker with Stitch-designed auth portal and SQLite backend",
   "main": "src/server.js",
   "engines": {
-  "node": "22.x"
+    "node": "24.x"
   },
   "scripts": {
     "start": "node src/server.js",

@@ -20,7 +20,11 @@ function initDb(dbPath = defaultDbPath()) {
 
   const db = new DatabaseSync(dbPath);
   db.exec('PRAGMA foreign_keys = ON;');
-  db.exec('PRAGMA journal_mode = WAL;');
+  try {
+    db.exec('PRAGMA journal_mode = WAL;');
+  } catch {
+    // Fallback for filesystems that do not support WAL mode
+  }
 
   db.exec(`
     CREATE TABLE IF NOT EXISTS users (
