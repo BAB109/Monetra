@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ExpenseFlow — Sign In or Create Account</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="./tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+
+  <div class="min-h-screen w-full grid grid-cols-1 lg:grid-cols-12 bg-light-surface">
+
+    <!-- Left Brand & Illustration Panel -->
+    <aside class="relative lg:col-span-6 bg-light-primary text-light-on-primary flex flex-col justify-between p-gutter-lg lg:p-section overflow-hidden">
+
+      <!-- Top Brand Header: Golden Dollar Coin + ExpenseFlow -->
+      <header class="relative z-10 flex items-center gap-gutter-md">
+        <div class="w-12 h-12 rounded-full flex items-center justify-center shrink-0 shadow-md" aria-hidden="true">
+          <svg viewBox="0 0 64 64" class="w-12 h-12" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="coinOuter" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#FFE082"/>
+                <stop offset="45%" stop-color="#FDBA45"/>
+                <stop offset="100%" stop-color="#B87A08"/>
+              </linearGradient>
+              <linearGradient id="coinInner" x1="14" y1="12" x2="50" y2="52" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#DEA02B"/>
+                <stop offset="100%" stop-color="#FDBA45"/>
+              </linearGradient>
+            </defs>
+            <circle cx="32" cy="32" r="30" fill="url(#coinOuter)" stroke="#FFF3C4" stroke-width="2"/>
+            <circle cx="32" cy="32" r="23" fill="url(#coinInner)" stroke="#9A6200" stroke-width="1.5" stroke-opacity="0.35"/>
+            <path d="M32 16V48M38.5 23.5C38.5 20.46 35.59 18.5 32 18.5C28.41 18.5 25.5 20.46 25.5 23.5C25.5 26.8 28.5 28.2 32 29.2C35.5 30.2 38.5 31.6 38.5 35C38.5 38.04 35.59 40 32 40C28.41 40 25.5 38.04 25.5 35" stroke="#5C3800" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="flex flex-col">
+          <span data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-primary tracking-tight">ExpenseFlow</span>
+          <span data-design-text-token="label-sm" class="font-body text-label-sm text-light-on-primary-container">Smart Personal Finance</span>
+        </div>
+      </header>
+
+      <!-- Center Illustration -->
+      <div class="relative z-10 my-gutter-lg lg:my-auto flex flex-col items-center justify-center">
+        <div class="w-full max-w-md rounded-xl overflow-hidden shadow-lg bg-light-primary-container/40">
+          <img
+            src="./images/expenseflow_hero_illustration.jpg"
+            alt="Digital wallet with golden dollar coins, receipt, and upward growth arrow"
+            class="w-full h-auto object-cover block"
+          >
+        </div>
+        <p data-design-text-token="body-md" class="hidden lg:block font-body text-body-md text-light-on-primary-container text-center max-w-sm mt-gutter-lg text-pretty">
+          Track every rupee, organize receipts effortlessly, and stay on top of your daily budget.
+        </p>
+      </div>
+
+      <!-- Bottom Subtle Caption (Desktop) -->
+      <div class="relative z-10 hidden lg:flex items-center gap-gutter-sm text-light-on-primary-container">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">verified_user</span>
+        <span data-design-text-token="body-sm" class="font-body text-body-sm">Private, username-only access</span>
+      </div>
+
+      <!-- Organic Wave Edge Divider (Desktop) -->
+      <svg
+        class="hidden lg:block absolute top-0 right-0 h-full w-20 text-light-surface pointer-events-none"
+        viewBox="0 0 100 1000"
+        preserveAspectRatio="none"
+        fill="currentColor"
+        aria-hidden="true"
+      >
+        <path d="M100,0 L100,1000 L22,1000 C58,860 92,760 72,600 C52,440 8,360 36,190 C54,82 78,30 100,0 Z" />
+      </svg>
+    </aside>
+
+    <!-- Right Authentication Form Panel -->
+    <main class="lg:col-span-6 flex flex-col justify-between px-gutter-lg py-gutter-xl lg:px-section lg:py-section bg-light-surface">
+      <div class="w-full max-w-md mx-auto my-auto flex flex-col gap-gutter-lg">
+
+        <!-- Segmented Auth Mode Tabs -->
+        <div
+          data-component-id="tabs-horizontal"
+          data-component-type="tabs"
+          data-component-variant="horizontal"
+          class="w-full"
+        >
+          <div role="tablist" aria-label="Authentication mode" class="grid grid-cols-2 p-gutter-xs rounded-full bg-light-surface-container-high w-full">
+            <button
+              role="tab"
+              id="tab-login"
+              aria-selected="true"
+              aria-controls="panel-login"
+              tabindex="0"
+              type="button"
+              class="px-gutter-md py-2.5 rounded-full bg-light-surface-container-lowest text-light-primary shadow-sm font-body text-label-lg transition-colors duration-state-change ease-state-change cursor-pointer"
+            >
+              <span data-design-text-token="label-lg">Sign In</span>
+            </button>
+            <button
+              role="tab"
+              id="tab-register"
+              aria-selected="false"
+              aria-controls="panel-register"
+              tabindex="-1"
+              type="button"
+              class="px-gutter-md py-2.5 rounded-full text-light-on-surface-variant hover:text-light-on-surface font-body text-label-lg transition-colors duration-state-change ease-state-change cursor-pointer"
+            >
+              <span data-design-text-token="label-lg">Create Account</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Feedback Banner (hidden until form submission) -->
+        <div
+          id="auth-feedback"
+          role="status"
+          hidden
+          class="px-gutter-md py-3 rounded-md bg-light-secondary-container text-light-on-secondary-container flex items-center gap-gutter-sm"
+        >
+          <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">check_circle</span>
+          <span id="auth-feedback-text" data-design-text-token="body-sm" class="font-body text-body-sm"></span>
+        </div>
+
+        <!-- LOGIN PANEL (Username & Password only) -->
+        <section
+          role="tabpanel"
+          id="panel-login"
+          aria-labelledby="tab-login"
+          tabindex="0"
+          class="flex flex-col gap-gutter-lg"
+        >
+          <div class="flex flex-col gap-gutter-xs">
+            <h1
+              data-component-id="typography-display"
+              data-component-type="typography"
+              data-component-variant="display"
+              data-design-text-token="headline-lg"
+              class="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface text-balance"
+            >Welcome Back</h1>
+            <p
+              data-component-id="typography-body"
+              data-component-type="typography"
+              data-component-variant="body"
+              data-design-text-token="body-md"
+              class="font-body text-body-md text-light-on-surface-variant text-pretty"
+            >Sign in with your username and password to continue.</p>
+          </div>
+
+          <form id="login-form" class="flex flex-col gap-gutter-md" novalidate>
+            <!-- Username -->
+            <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex flex-col gap-gutter-xs w-full">
+              <span data-design-text-token="label-md" class="font-body text-label-md text-light-on-surface-variant">Username</span>
+              <div class="relative flex items-center">
+                <span class="material-symbols-outlined absolute left-3.5 text-light-on-surface-variant text-title-lg pointer-events-none" aria-hidden="true">person</span>
+                <input
+                  id="login-username"
+                  name="username"
+                  type="text"
+                  required
+                  placeholder="alex_morgan"
+                  autocomplete="username"
+                  class="w-full pl-11 pr-gutter-md py-3 rounded-md bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface placeholder:text-light-on-surface-variant/70 font-body text-body-md focus:outline-none focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 transition-colors duration-state-change ease-state-change"
+                >
+              </div>
+            </label>
+
+            <!-- Password -->
+            <label data-component-id="input-field-password" data-component-type="input-field" data-component-variant="password" class="flex flex-col gap-gutter-xs w-full">
+              <span data-design-text-token="label-md" class="font-body text-label-md text-light-on-surface-variant">Password</span>
+              <div class="relative flex items-center">
+                <span class="material-symbols-outlined absolute left-3.5 text-light-on-surface-variant text-title-lg pointer-events-none" aria-hidden="true">lock</span>
+                <input
+                  id="login-password"
+                  name="password"
+                  type="password"
+                  required
+                  placeholder="Enter your password"
+                  autocomplete="current-password"
+                  class="w-full pl-11 pr-11 py-3 rounded-md bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface placeholder:text-light-on-surface-variant/70 font-body text-body-md focus:outline-none focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 transition-colors duration-state-change ease-state-change"
+                >
+                <button
+                  data-component-id="button-icon"
+                  data-component-type="button"
+                  data-component-variant="icon"
+                  type="button"
+                  data-toggle-password="login-password"
+                  aria-label="Show password"
+                  class="absolute right-2 inline-flex items-center justify-center w-9 h-9 rounded-full text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change cursor-pointer"
+                >
+                  <span class="material-symbols-outlined text-title-lg" aria-hidden="true">visibility</span>
+                </button>
+              </div>
+            </label>
+
+            <!-- Remember me & Forgot password -->
+            <div class="flex items-center justify-between gap-gutter-md py-gutter-xs">
+              <label data-component-id="checkbox-standard" data-component-type="checkbox" data-component-variant="standard" class="inline-flex items-center gap-gutter-sm cursor-pointer select-none">
+                <input
+                  id="login-remember"
+                  type="checkbox"
+                  name="remember"
+                  value="yes"
+                  class="w-4 h-4 rounded-sm border-light-outline-variant text-light-primary focus:ring-light-primary focus:ring-offset-0 cursor-pointer"
+                >
+                <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Remember me</span>
+              </label>
+
+              <a id="forgot-password-link" href="#forgot-password" class="font-body text-label-md text-light-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary rounded-sm">
+                <span data-design-text-token="label-md">Forgot password?</span>
+              </a>
+            </div>
+
+            <!-- Inline Error -->
+            <p id="login-error" role="alert" hidden class="font-body text-body-sm text-light-error">
+              <span data-design-text-token="body-sm"></span>
+            </p>
+
+            <!-- Action Buttons -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md pt-gutter-xs">
+              <button
+                data-component-id="button-primary"
+                data-component-type="button"
+                data-component-variant="primary"
+                type="submit"
+                id="login-submit"
+                class="inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-3 rounded-full bg-light-primary text-light-on-primary font-body text-label-lg shadow-sm hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 active:scale-[0.98] transition-colors duration-state-change ease-state-change cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                <span data-design-text-token="label-lg">Sign In</span>
+              </button>
+
+              <button
+                data-component-id="button-secondary"
+                data-component-type="button"
+                data-component-variant="secondary"
+                type="button"
+                id="switch-to-register"
+                class="inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-3 rounded-full bg-light-surface-container-lowest text-light-primary border border-light-outline-variant font-body text-label-lg hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 active:scale-[0.98] transition-colors duration-state-change ease-state-change cursor-pointer"
+              >
+                <span data-design-text-token="label-lg">Create Account</span>
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- CREATE ACCOUNT PANEL (Username, Password, Confirm Password) -->
+        <section
+          role="tabpanel"
+          id="panel-register"
+          aria-labelledby="tab-register"
+          tabindex="0"
+          hidden
+          class="flex flex-col gap-gutter-lg"
+        >
+          <div class="flex flex-col gap-gutter-xs">
+            <h1
+              data-component-id="typography-display"
+              data-component-type="typography"
+              data-component-variant="display"
+              data-design-text-token="headline-lg"
+              class="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface text-balance"
+            >Create Account</h1>
+            <p
+              data-component-id="typography-body"
+              data-component-type="typography"
+              data-component-variant="body"
+              data-design-text-token="body-md"
+              class="font-body text-body-md text-light-on-surface-variant text-pretty"
+            >Pick a username and password to start tracking with ExpenseFlow.</p>
+          </div>
+
+          <form id="register-form" class="flex flex-col gap-gutter-md" novalidate>
+            <!-- Username -->
+            <label data-component-id="input-field-icon" data-component-type="input-field" data-component-variant="with-icon" class="flex flex-col gap-gutter-xs w-full">
+              <span data-design-text-token="label-md" class="font-body text-label-md text-light-on-surface-variant">Username</span>
+              <div class="relative flex items-center">
+                <span class="material-symbols-outlined absolute left-3.5 text-light-on-surface-variant text-title-lg pointer-events-none" aria-hidden="true">person</span>
+                <input
+                  id="register-username"
+                  name="username"
+                  type="text"
+                  required
+                  placeholder="alex_morgan"
+                  autocomplete="username"
+                  class="w-full pl-11 pr-gutter-md py-3 rounded-md bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface placeholder:text-light-on-surface-variant/70 font-body text-body-md focus:outline-none focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 transition-colors duration-state-change ease-state-change"
+                >
+              </div>
+            </label>
+
+            <!-- Password -->
+            <label data-component-id="input-field-password" data-component-type="input-field" data-component-variant="password" class="flex flex-col gap-gutter-xs w-full">
+              <span data-design-text-token="label-md" class="font-body text-label-md text-light-on-surface-variant">Password</span>
+              <div class="relative flex items-center">
+                <span class="material-symbols-outlined absolute left-3.5 text-light-on-surface-variant text-title-lg pointer-events-none" aria-hidden="true">lock</span>
+                <input
+                  id="register-password"
+                  name="password"
+                  type="password"
+                  required
+                  placeholder="Create a password"
+                  autocomplete="new-password"
+                  class="w-full pl-11 pr-11 py-3 rounded-md bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface placeholder:text-light-on-surface-variant/70 font-body text-body-md focus:outline-none focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 transition-colors duration-state-change ease-state-change"
+                >
+                <button
+                  data-component-id="button-icon"
+                  data-component-type="button"
+                  data-component-variant="icon"
+                  type="button"
+                  data-toggle-password="register-password"
+                  aria-label="Show password"
+                  class="absolute right-2 inline-flex items-center justify-center w-9 h-9 rounded-full text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change cursor-pointer"
+                >
+                  <span class="material-symbols-outlined text-title-lg" aria-hidden="true">visibility</span>
+                </button>
+              </div>
+            </label>
+
+            <!-- Confirm Password -->
+            <label data-component-id="input-field-password" data-component-type="input-field" data-component-variant="password" class="flex flex-col gap-gutter-xs w-full">
+              <span data-design-text-token="label-md" class="font-body text-label-md text-light-on-surface-variant">Confirm Password</span>
+              <div class="relative flex items-center">
+                <span class="material-symbols-outlined absolute left-3.5 text-light-on-surface-variant text-title-lg pointer-events-none" aria-hidden="true">lock_reset</span>
+                <input
+                  id="register-confirm-password"
+                  name="confirm_password"
+                  type="password"
+                  required
+                  placeholder="Re-enter your password"
+                  autocomplete="new-password"
+                  class="w-full pl-11 pr-11 py-3 rounded-md bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface placeholder:text-light-on-surface-variant/70 font-body text-body-md focus:outline-none focus:border-light-primary focus:ring-2 focus:ring-light-primary/20 transition-colors duration-state-change ease-state-change"
+                >
+                <button
+                  data-component-id="button-icon"
+                  data-component-type="button"
+                  data-component-variant="icon"
+                  type="button"
+                  data-toggle-password="register-confirm-password"
+                  aria-label="Show confirm password"
+                  class="absolute right-2 inline-flex items-center justify-center w-9 h-9 rounded-full text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change cursor-pointer"
+                >
+                  <span class="material-symbols-outlined text-title-lg" aria-hidden="true">visibility</span>
+                </button>
+              </div>
+            </label>
+
+            <!-- Inline Error -->
+            <p id="register-error" role="alert" hidden class="font-body text-body-sm text-light-error">
+              <span data-design-text-token="body-sm"></span>
+            </p>
+
+            <!-- Action Buttons -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md pt-gutter-xs">
+              <button
+                data-component-id="button-primary"
+                data-component-type="button"
+                data-component-variant="primary"
+                type="submit"
+                id="register-submit"
+                class="inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-3 rounded-full bg-light-primary text-light-on-primary font-body text-label-lg shadow-sm hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 active:scale-[0.98] transition-colors duration-state-change ease-state-change cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                <span data-design-text-token="label-lg">Create Account</span>
+              </button>
+
+              <button
+                data-component-id="button-secondary"
+                data-component-type="button"
+                data-component-variant="secondary"
+                type="button"
+                id="switch-to-login"
+                class="inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-3 rounded-full bg-light-surface-container-lowest text-light-primary border border-light-outline-variant font-body text-label-lg hover:bg-light-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 active:scale-[0.98] transition-colors duration-state-change ease-state-change cursor-pointer"
+              >
+                <span data-design-text-token="label-lg">Sign In</span>
+              </button>
+            </div>
+          </form>
+        </section>
+
+      </div>
+
+      <!-- Clean Footer -->
+      <footer class="w-full max-w-md mx-auto pt-gutter-xl text-center">
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">
+          © 2026 ExpenseFlow. Simple, secure expense tracking.
+        </p>
+      </footer>
+    </main>
+
+  </div>
+
+  <script>
+    (function () {
+      // Redirect immediately if already authenticated
+      fetch('/api/auth/me')
+        .then((res) => {
+          if (res.ok) {
+            window.location.replace('/app.html');
+          }
+        })
+        .catch(() => {});
+
+      const tabLogin = document.getElementById('tab-login');
+      const tabRegister = document.getElementById('tab-register');
+      const panelLogin = document.getElementById('panel-login');
+      const panelRegister = document.getElementById('panel-register');
+      const switchToRegister = document.getElementById('switch-to-register');
+      const switchToLogin = document.getElementById('switch-to-login');
+      const feedbackBanner = document.getElementById('auth-feedback');
+      const feedbackText = document.getElementById('auth-feedback-text');
+      const loginError = document.getElementById('login-error');
+      const registerError = document.getElementById('register-error');
+
+      function setMode(mode) {
+        const isLogin = mode === 'login';
+        tabLogin.setAttribute('aria-selected', String(isLogin));
+        tabLogin.setAttribute('tabindex', isLogin ? '0' : '-1');
+        tabRegister.setAttribute('aria-selected', String(!isLogin));
+        tabRegister.setAttribute('tabindex', !isLogin ? '0' : '-1');
+
+        const activeClasses = ['bg-light-surface-container-lowest', 'text-light-primary', 'shadow-sm'];
+        const inactiveClasses = ['text-light-on-surface-variant', 'hover:text-light-on-surface'];
+
+        if (isLogin) {
+          tabLogin.classList.add(...activeClasses);
+          tabLogin.classList.remove(...inactiveClasses);
+          tabRegister.classList.remove(...activeClasses);
+          tabRegister.classList.add(...inactiveClasses);
+          panelLogin.hidden = false;
+          panelRegister.hidden = true;
+        } else {
+          tabRegister.classList.add(...activeClasses);
+          tabRegister.classList.remove(...inactiveClasses);
+          tabLogin.classList.remove(...activeClasses);
+          tabLogin.classList.add(...inactiveClasses);
+          panelRegister.hidden = false;
+          panelLogin.hidden = true;
+        }
+        feedbackBanner.hidden = true;
+        loginError.hidden = true;
+        registerError.hidden = true;
+      }
+
+      tabLogin.addEventListener('click', () => setMode('login'));
+      tabRegister.addEventListener('click', () => setMode('register'));
+      switchToRegister.addEventListener('click', () => setMode('register'));
+      switchToLogin.addEventListener('click', () => setMode('login'));
+
+      // Password visibility toggles
+      document.querySelectorAll('[data-toggle-password]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const inputId = btn.getAttribute('data-toggle-password');
+          const input = document.getElementById(inputId);
+          const icon = btn.querySelector('.material-symbols-outlined');
+          if (!input) return;
+          const isPassword = input.type === 'password';
+          input.type = isPassword ? 'text' : 'password';
+          icon.textContent = isPassword ? 'visibility_off' : 'visibility';
+          btn.setAttribute('aria-label', isPassword ? 'Hide password' : 'Show password');
+        });
+      });
+
+      document.getElementById('forgot-password-link').addEventListener('click', (e) => {
+        e.preventDefault();
+        loginError.hidden = true;
+        feedbackText.textContent = 'ExpenseFlow uses private username-only accounts. Create a new account if you forgot your password.';
+        feedbackBanner.hidden = false;
+      });
+
+      function showError(el, msg) {
+        el.querySelector('span').textContent = msg;
+        el.hidden = false;
+        feedbackBanner.hidden = true;
+      }
+
+      // Login form submission
+      const loginForm = document.getElementById('login-form');
+      const loginSubmit = document.getElementById('login-submit');
+      loginForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const username = document.getElementById('login-username').value.trim();
+        const password = document.getElementById('login-password').value;
+        const remember = document.getElementById('login-remember').checked;
+
+        if (!username || !password) {
+          showError(loginError, 'Please enter both your username and password.');
+          return;
+        }
+
+        loginSubmit.disabled = true;
+        loginError.hidden = true;
+        try {
+          const res = await fetch('/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, password, remember }),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            showError(loginError, data.error || 'Sign in failed.');
+            return;
+          }
+          feedbackText.textContent = 'Signed in as ' + data.user.username + '. Redirecting to ExpenseFlow...';
+          feedbackBanner.hidden = false;
+          window.location.assign('/app.html');
+        } catch {
+          showError(loginError, 'Unable to reach the ExpenseFlow server.');
+        } finally {
+          loginSubmit.disabled = false;
+        }
+      });
+
+      // Create Account form submission
+      const registerForm = document.getElementById('register-form');
+      const registerSubmit = document.getElementById('register-submit');
+      registerForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const username = document.getElementById('register-username').value.trim();
+        const password = document.getElementById('register-password').value;
+        const confirm = document.getElementById('register-confirm-password').value;
+
+        if (!username || !password || !confirm) {
+          showError(registerError, 'Please fill in username, password, and confirm password.');
+          return;
+        }
+        if (password !== confirm) {
+          showError(registerError, 'Passwords do not match. Please re-enter them.');
+          return;
+        }
+
+        registerSubmit.disabled = true;
+        registerError.hidden = true;
+        try {
+          const res = await fetch('/api/auth/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, password, confirm_password: confirm }),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            showError(registerError, data.error || 'Could not create account.');
+            return;
+          }
+          feedbackText.textContent = 'Account created for ' + data.user.username + '. Welcome to ExpenseFlow!';
+          feedbackBanner.hidden = false;
+          window.location.assign('/app.html');
+        } catch {
+          showError(registerError, 'Unable to reach the ExpenseFlow server.');
+        } finally {
+          registerSubmit.disabled = false;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

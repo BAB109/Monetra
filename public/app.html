@@ -1,0 +1,1276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ExpenseFlow — Monthly &amp; Category Dashboard</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" src="./tailwind.config.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Wix+Madefor+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface text-light-on-surface font-body antialiased">
+
+  <div class="min-h-screen w-full flex flex-col bg-light-surface">
+
+    <!-- Top App Header -->
+    <header class="sticky top-0 z-20 bg-light-surface-container-lowest border-b border-light-outline-variant/60">
+      <div class="max-w-7xl mx-auto px-gutter-md lg:px-gutter-xl h-16 flex items-center justify-between gap-gutter-md">
+
+        <!-- Brand Mark: Golden Dollar Coin + ExpenseFlow -->
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <div class="w-9 h-9 rounded-full flex items-center justify-center shrink-0 shadow-sm" aria-hidden="true">
+            <svg viewBox="0 0 64 64" class="w-9 h-9" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="coinOuterNav" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#FFE082"/>
+                  <stop offset="45%" stop-color="#FDBA45"/>
+                  <stop offset="100%" stop-color="#B87A08"/>
+                </linearGradient>
+                <linearGradient id="coinInnerNav" x1="14" y1="12" x2="50" y2="52" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#DEA02B"/>
+                  <stop offset="100%" stop-color="#FDBA45"/>
+                </linearGradient>
+              </defs>
+              <circle cx="32" cy="32" r="30" fill="url(#coinOuterNav)" stroke="#FFF3C4" stroke-width="2"/>
+              <circle cx="32" cy="32" r="23" fill="url(#coinInnerNav)" stroke="#9A6200" stroke-width="1.5" stroke-opacity="0.35"/>
+              <path d="M32 16V48M38.5 23.5C38.5 20.46 35.59 18.5 32 18.5C28.41 18.5 25.5 20.46 25.5 23.5C25.5 26.8 28.5 28.2 32 29.2C35.5 30.2 38.5 31.6 38.5 35C38.5 38.04 35.59 40 32 40C28.41 40 25.5 38.04 25.5 35" stroke="#5C3800" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <span class="font-headline text-title-lg text-light-on-surface tracking-tight">ExpenseFlow</span>
+        </div>
+
+        <!-- Primary Navigation -->
+        <nav aria-label="Main navigation" class="hidden md:flex items-center gap-gutter-xs">
+          <a href="#dashboard" aria-current="page" class="px-gutter-md py-2 rounded-full bg-light-secondary-container text-light-on-secondary-container font-body text-label-lg">Dashboard</a>
+          <a href="#expenses" class="px-gutter-md py-2 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-body text-label-lg transition-colors duration-state-change ease-state-change">Expenses</a>
+          <button id="nav-budgets-btn" type="button" class="px-gutter-md py-2 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-body text-label-lg transition-colors duration-state-change ease-state-change cursor-pointer">Budgets</button>
+          <button id="nav-security-btn" type="button" class="px-gutter-md py-2 rounded-full text-light-on-surface-variant hover:bg-light-surface-container-low hover:text-light-on-surface font-body text-label-lg transition-colors duration-state-change ease-state-change cursor-pointer">Security</button>
+        </nav>
+
+        <!-- Global Actions & User -->
+        <div class="flex items-center gap-gutter-xs sm:gap-gutter-sm shrink-0">
+          <button
+            id="header-add-btn"
+            type="button"
+            class="inline-flex items-center justify-center gap-gutter-xs px-3 sm:px-gutter-md py-2 rounded-full bg-light-primary text-light-on-primary font-body text-label-lg shadow-sm hover:bg-light-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change cursor-pointer"
+          >
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+            <span class="hidden sm:inline">Add Expense</span>
+          </button>
+
+          <button
+            id="mobile-security-btn"
+            type="button"
+            title="Security & Sessions"
+            class="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-full bg-light-surface-container-low border border-light-outline-variant/60 text-light-on-surface-variant hover:text-light-primary cursor-pointer"
+          >
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">shield</span>
+          </button>
+
+          <div class="relative">
+            <button
+              id="profile-menu-btn"
+              type="button"
+              aria-haspopup="menu"
+              aria-expanded="false"
+              class="flex items-center gap-gutter-xs p-1 sm:pl-gutter-sm sm:pr-gutter-md sm:py-1.5 rounded-full bg-light-surface-container-low border border-light-outline-variant/60 hover:bg-light-surface-container transition-colors duration-state-change cursor-pointer"
+            >
+              <span id="user-avatar" class="w-6 h-6 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center font-body text-label-sm">?</span>
+              <span id="current-username" class="hidden sm:inline font-body text-label-md text-light-on-surface">...</span>
+              <span class="material-symbols-outlined text-title-md text-light-on-surface-variant" aria-hidden="true">expand_more</span>
+            </button>
+
+            <div
+              id="profile-menu"
+              role="menu"
+              hidden
+              class="absolute right-0 mt-2 w-56 rounded-lg bg-light-surface-container-lowest border border-light-outline-variant shadow-lg py-1.5 z-30 flex flex-col"
+            >
+              <button id="menu-set-budget" type="button" role="menuitem" class="w-full px-gutter-md py-2.5 text-left flex items-center gap-gutter-sm font-body text-body-md text-light-on-surface hover:bg-light-surface-container-low cursor-pointer">
+                <span class="material-symbols-outlined text-title-md text-gold-coin" aria-hidden="true">account_balance_wallet</span>
+                <span>Set Budget</span>
+              </button>
+              <button id="menu-security" type="button" role="menuitem" class="w-full px-gutter-md py-2.5 text-left flex items-center gap-gutter-sm font-body text-body-md text-light-on-surface hover:bg-light-surface-container-low cursor-pointer">
+                <span class="material-symbols-outlined text-title-md text-light-primary" aria-hidden="true">shield</span>
+                <span>Security &amp; Sessions</span>
+              </button>
+              <div class="my-1 border-t border-light-outline-variant/50"></div>
+              <button id="menu-delete-account" type="button" role="menuitem" class="w-full px-gutter-md py-2.5 text-left flex items-center gap-gutter-sm font-body text-body-md text-light-error hover:bg-light-error-container/50 cursor-pointer">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">delete_forever</span>
+                <span>Delete Account</span>
+              </button>
+              <button id="menu-logout" type="button" role="menuitem" class="w-full px-gutter-md py-2.5 text-left flex items-center gap-gutter-sm font-body text-body-md text-light-on-surface-variant hover:bg-light-surface-container-low cursor-pointer">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">logout</span>
+                <span>Sign Out</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Dashboard Content -->
+    <main id="dashboard" class="flex-1 max-w-7xl w-full mx-auto px-gutter-md lg:px-gutter-xl py-gutter-lg lg:py-gutter-xl flex flex-col gap-gutter-lg">
+
+      <!-- Page Heading & Month Switcher -->
+      <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+        <div class="flex flex-col gap-gutter-xs">
+          <h1 class="font-headline text-headline-lg-mobile lg:text-headline-lg text-light-on-surface text-balance">Monthly &amp; Category Analysis</h1>
+          <p class="font-body text-body-md text-light-on-surface-variant text-pretty">Track spending trends over time and see where your budget goes each month.</p>
+        </div>
+
+        <!-- Month Selector (populated dynamically) -->
+        <div id="month-switcher" class="inline-flex items-center gap-gutter-xs p-gutter-xs rounded-full bg-light-surface-container-high self-start sm:self-auto" role="group" aria-label="Select month"></div>
+      </section>
+
+      <!-- Top KPI Metric Strip -->
+      <section aria-label="Key spending metrics" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md items-stretch">
+        <!-- Total Spent -->
+        <article class="h-full p-gutter-lg rounded-lg bg-light-surface-container-lowest border border-light-outline-variant/50 flex flex-col justify-between gap-gutter-sm">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span class="font-body text-label-md text-light-on-surface-variant">Total Spent</span>
+            <span class="material-symbols-outlined text-title-lg text-light-primary" aria-hidden="true">payments</span>
+          </div>
+          <div class="flex items-baseline justify-between gap-gutter-sm">
+            <span id="kpi-total" class="font-headline text-headline-md text-light-on-surface tabular-nums">₹0.00</span>
+            <span id="kpi-delta" class="px-2 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container font-body text-label-sm tabular-nums">—</span>
+          </div>
+        </article>
+
+        <!-- Monthly Budget -->
+        <article class="h-full p-gutter-lg rounded-lg bg-light-surface-container-lowest border border-light-outline-variant/50 flex flex-col justify-between gap-gutter-sm">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-1.5">
+              <span class="font-body text-label-md text-light-on-surface-variant">Monthly Budget</span>
+              <button id="edit-budget-btn" type="button" title="Edit monthly budget" class="inline-flex items-center justify-center w-6 h-6 rounded-full text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-primary cursor-pointer">
+                <span class="material-symbols-outlined text-body-md" aria-hidden="true">edit</span>
+              </button>
+            </div>
+            <span class="material-symbols-outlined text-title-lg text-gold-coin" aria-hidden="true">account_balance_wallet</span>
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <span id="kpi-budget" class="font-headline text-headline-md text-light-on-surface tabular-nums">₹4,500.00</span>
+              <span id="kpi-budget-pct" class="font-mono text-label-sm text-light-on-surface-variant tabular-nums">0% used</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-light-surface-container-high overflow-hidden">
+              <div id="kpi-budget-bar" class="h-full rounded-full bg-light-primary transition-all duration-surface-enter" style="width: 0%;"></div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Top Category -->
+        <article class="h-full p-gutter-lg rounded-lg bg-light-surface-container-lowest border border-light-outline-variant/50 flex flex-col justify-between gap-gutter-sm">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span class="font-body text-label-md text-light-on-surface-variant">Top Category</span>
+            <span class="material-symbols-outlined text-title-lg text-light-primary" aria-hidden="true">category</span>
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <span id="kpi-top-cat" class="font-headline text-title-lg text-light-on-surface truncate">—</span>
+            <span id="kpi-top-cat-val" class="font-body text-body-sm text-light-on-surface-variant tabular-nums">No expenses yet</span>
+          </div>
+        </article>
+
+        <!-- Daily Average -->
+        <article class="h-full p-gutter-lg rounded-lg bg-light-surface-container-lowest border border-light-outline-variant/50 flex flex-col justify-between gap-gutter-sm">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span class="font-body text-label-md text-light-on-surface-variant">Daily Average</span>
+            <span class="material-symbols-outlined text-title-lg text-light-secondary" aria-hidden="true">calendar_today</span>
+          </div>
+          <div class="flex items-baseline justify-between gap-gutter-sm">
+            <span id="kpi-daily" class="font-headline text-headline-md text-light-on-surface tabular-nums">₹0.00</span>
+            <span id="kpi-days" class="font-body text-body-sm text-light-on-surface-variant tabular-nums">0 days</span>
+          </div>
+        </article>
+      </section>
+
+      <!-- Primary Analysis Grid: Monthly Analysis + Categorical Analysis -->
+      <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
+
+        <!-- LEFT: Monthly Spending Analysis (7 cols) -->
+        <article class="lg:col-span-7 h-full p-gutter-lg rounded-lg bg-light-surface-container-lowest border border-light-outline-variant/50 flex flex-col justify-between gap-gutter-lg">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <h2 class="font-headline text-title-lg text-light-on-surface">Monthly Analysis</h2>
+              <p id="monthly-subtitle" class="font-body text-body-sm text-light-on-surface-variant">Spending vs. ₹4,500 monthly budget target</p>
+            </div>
+
+            <!-- Range Tabs -->
+            <div class="self-start sm:self-auto">
+              <div role="tablist" aria-label="Monthly chart range" class="inline-grid grid-cols-2 p-gutter-xs rounded-full bg-light-surface-container-high">
+                <button
+                  role="tab"
+                  id="tab-6m"
+                  aria-selected="true"
+                  tabindex="0"
+                  type="button"
+                  class="px-gutter-md py-1.5 rounded-full bg-light-surface-container-lowest text-light-primary shadow-sm font-body text-label-md transition-colors duration-state-change ease-state-change cursor-pointer"
+                >6 Months</button>
+                <button
+                  role="tab"
+                  id="tab-12m"
+                  aria-selected="false"
+                  tabindex="-1"
+                  type="button"
+                  class="px-gutter-md py-1.5 rounded-full text-light-on-surface-variant hover:text-light-on-surface font-body text-label-md transition-colors duration-state-change ease-state-change cursor-pointer"
+                >12 Months</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Monthly Bar Chart Container -->
+          <div class="flex flex-col gap-gutter-md">
+            <div class="w-full overflow-x-auto">
+              <svg id="monthly-chart" viewBox="0 0 640 260" class="w-full h-64" role="img" aria-label="Monthly spending bar chart">
+                <line x1="56" y1="20" x2="624" y2="20" stroke="#BDC9C6" stroke-width="1" stroke-dasharray="4 4"/>
+                <line x1="56" y1="75" x2="624" y2="75" stroke="#BDC9C6" stroke-width="1" stroke-dasharray="4 4"/>
+                <line x1="56" y1="130" x2="624" y2="130" stroke="#BDC9C6" stroke-width="1" stroke-dasharray="4 4"/>
+                <line x1="56" y1="185" x2="624" y2="185" stroke="#BDC9C6" stroke-width="1" stroke-dasharray="4 4"/>
+                <line x1="56" y1="230" x2="624" y2="230" stroke="#BDC9C6" stroke-width="1.5"/>
+
+                <g id="y-axis-labels"></g>
+                <line id="budget-target-line" x1="56" y1="20" x2="624" y2="20" stroke="#DEA02B" stroke-width="1.5" stroke-dasharray="6 4"/>
+                <g id="monthly-bars"></g>
+              </svg>
+            </div>
+
+            <!-- Legend & Selected Month Readout -->
+            <div class="flex flex-wrap items-center justify-between gap-gutter-md pt-gutter-sm border-t border-light-outline-variant/40">
+              <div class="flex items-center gap-gutter-lg">
+                <div class="flex items-center gap-gutter-xs">
+                  <span class="w-3 h-3 rounded-sm bg-light-primary inline-block" aria-hidden="true"></span>
+                  <span class="font-body text-body-sm text-light-on-surface-variant">Monthly Spend</span>
+                </div>
+                <div class="flex items-center gap-gutter-xs">
+                  <span class="w-3 h-3 rounded-sm bg-gold-coin inline-block" aria-hidden="true"></span>
+                  <span class="font-body text-body-sm text-light-on-surface-variant">Selected Month / Budget Target</span>
+                </div>
+              </div>
+              <span id="bar-readout" class="font-mono text-mono-md text-light-primary tabular-nums">—</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- RIGHT: Categorical Analysis (5 cols) -->
+        <article class="lg:col-span-5 h-full p-gutter-lg rounded-lg bg-light-surface-container-lowest border border-light-outline-variant/50 flex flex-col justify-between gap-gutter-lg">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+            <div class="flex flex-col gap-gutter-xs">
+              <h2 class="font-headline text-title-lg text-light-on-surface">Categorical Analysis</h2>
+              <p class="font-body text-body-sm text-light-on-surface-variant">Breakdown by spending category</p>
+            </div>
+            <span id="cat-month-badge" class="shrink-0 px-gutter-md py-1 rounded-full bg-light-surface-container-low text-light-on-surface font-body text-label-md">—</span>
+          </div>
+
+          <!-- Donut Chart + Center Total -->
+          <div class="flex items-center justify-center py-gutter-xs">
+            <div class="relative w-44 h-44 flex items-center justify-center">
+              <svg id="category-donut" viewBox="0 0 180 180" class="w-44 h-44 -rotate-90" role="img" aria-label="Spending by category donut chart">
+                <circle cx="90" cy="90" r="68" fill="none" stroke="#EBEFED" stroke-width="22"/>
+                <g id="donut-segments"></g>
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
+                <span class="font-body text-label-sm text-light-on-surface-variant">Total</span>
+                <span id="donut-total" class="font-headline text-title-lg text-light-on-surface tabular-nums">₹0.00</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Category Breakdown List -->
+          <ul id="category-list" class="flex flex-col gap-gutter-sm"></ul>
+        </article>
+      </section>
+
+      <!-- Expense Management Section -->
+      <section id="expenses" class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+
+        <!-- Add / Edit Expense Form -->
+        <article class="lg:col-span-4 p-gutter-lg rounded-lg bg-light-surface-container-lowest border border-light-outline-variant/50 flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between">
+            <h2 id="form-heading" class="font-headline text-title-lg text-light-on-surface">Add Expense</h2>
+            <button id="cancel-edit-btn" type="button" hidden class="text-label-md text-light-primary hover:underline cursor-pointer">Cancel edit</button>
+          </div>
+
+          <form id="expense-form" class="flex flex-col gap-gutter-md" novalidate>
+            <input type="hidden" id="editing-id" value="">
+
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="text-label-md text-light-on-surface-variant">Description</span>
+              <input id="exp-title" type="text" required placeholder="Metro Market Groceries" class="w-full px-gutter-md py-2.5 rounded-md bg-light-surface border border-light-outline-variant text-body-md focus:outline-none focus:border-light-primary focus:ring-2 focus:ring-light-primary/20">
+            </label>
+
+            <div class="grid grid-cols-2 gap-gutter-md">
+              <label class="flex flex-col gap-gutter-xs">
+                <span class="text-label-md text-light-on-surface-variant">Amount (₹)</span>
+                <input id="exp-amount" type="number" step="0.01" min="0.01" required placeholder="42.50" class="w-full px-gutter-md py-2.5 rounded-md bg-light-surface border border-light-outline-variant font-mono text-mono-md focus:outline-none focus:border-light-primary focus:ring-2 focus:ring-light-primary/20">
+              </label>
+
+              <label class="flex flex-col gap-gutter-xs">
+                <span class="text-label-md text-light-on-surface-variant">Date</span>
+                <input id="exp-date" type="date" required class="w-full px-gutter-md py-2.5 rounded-md bg-light-surface border border-light-outline-variant text-body-md focus:outline-none focus:border-light-primary focus:ring-2 focus:ring-light-primary/20">
+              </label>
+            </div>
+
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="text-label-md text-light-on-surface-variant">Category</span>
+              <select id="exp-category" class="w-full px-gutter-md py-2.5 rounded-md bg-light-surface border border-light-outline-variant text-body-md focus:outline-none focus:border-light-primary focus:ring-2 focus:ring-light-primary/20">
+                <option value="Housing & Utilities">Housing &amp; Utilities</option>
+                <option value="Food & Dining">Food &amp; Dining</option>
+                <option value="Transport">Transport</option>
+                <option value="Shopping">Shopping</option>
+                <option value="Subscriptions">Subscriptions</option>
+                <option value="Health">Health</option>
+                <option value="Entertainment">Entertainment</option>
+                <option value="Other">Other</option>
+              </select>
+            </label>
+
+            <label class="flex flex-col gap-gutter-xs">
+              <span class="text-label-md text-light-on-surface-variant">Notes (optional)</span>
+              <input id="exp-notes" type="text" placeholder="Weekly groceries" class="w-full px-gutter-md py-2.5 rounded-md bg-light-surface border border-light-outline-variant text-body-md focus:outline-none focus:border-light-primary focus:ring-2 focus:ring-light-primary/20">
+            </label>
+
+            <p id="exp-error" role="alert" hidden class="text-body-sm text-light-error"></p>
+
+            <button id="exp-submit" type="submit" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-3 rounded-full bg-light-primary text-light-on-primary text-label-lg shadow-sm hover:bg-light-primary-container transition-colors duration-state-change cursor-pointer">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">add_circle</span>
+              <span id="exp-submit-label">Save Expense</span>
+            </button>
+          </form>
+        </article>
+
+        <!-- Recent Expenses Table -->
+        <article class="lg:col-span-8 p-gutter-lg rounded-lg bg-light-surface-container-lowest border border-light-outline-variant/50 flex flex-col gap-gutter-md">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <h2 class="font-headline text-title-lg text-light-on-surface">Recent Expenses</h2>
+              <p id="table-subtitle" class="font-body text-body-sm text-light-on-surface-variant">All recorded transactions</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-gutter-sm">
+              <input id="filter-search" type="search" placeholder="Search expenses..." class="px-gutter-md py-2 rounded-full bg-light-surface border border-light-outline-variant text-body-md focus:outline-none focus:border-light-primary">
+              <select id="filter-category" class="px-gutter-md py-2 rounded-full bg-light-surface border border-light-outline-variant text-body-md focus:outline-none focus:border-light-primary">
+                <option value="All">All categories</option>
+                <option value="Housing & Utilities">Housing &amp; Utilities</option>
+                <option value="Food & Dining">Food &amp; Dining</option>
+                <option value="Transport">Transport</option>
+                <option value="Shopping">Shopping</option>
+                <option value="Subscriptions">Subscriptions</option>
+                <option value="Health">Health</option>
+                <option value="Entertainment">Entertainment</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="empty-state" hidden class="py-section text-center flex flex-col items-center gap-gutter-sm text-light-on-surface-variant">
+            <span class="material-symbols-outlined text-display-lg text-light-outline" aria-hidden="true">receipt_long</span>
+            <p class="text-body-md">No expenses recorded yet. Add your first expense on the left.</p>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table id="expenses-table" class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-light-outline-variant/60">
+                  <th scope="col" class="py-3 pr-gutter-md font-body text-label-md text-light-on-surface-variant">Description</th>
+                  <th scope="col" class="py-3 px-gutter-md font-body text-label-md text-light-on-surface-variant">Category</th>
+                  <th scope="col" class="py-3 px-gutter-md font-body text-label-md text-light-on-surface-variant">Date</th>
+                  <th scope="col" class="py-3 px-gutter-md text-right font-body text-label-md text-light-on-surface-variant">Amount</th>
+                  <th scope="col" class="py-3 pl-gutter-md text-right font-body text-label-md text-light-on-surface-variant">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="expenses-tbody" class="divide-y divide-light-outline-variant/40 text-body-md"></tbody>
+            </table>
+          </div>
+        </article>
+
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Security & Sessions Modal -->
+  <div id="security-modal" hidden class="fixed inset-0 z-40 bg-black/40 backdrop-blur-xs flex items-center justify-center p-gutter-md">
+    <div role="dialog" aria-modal="true" aria-labelledby="security-modal-title" class="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-gutter-xl shadow-xl flex flex-col gap-gutter-lg">
+      <div class="flex items-center justify-between gap-gutter-md border-b border-light-outline-variant/60 pb-gutter-md">
+        <div>
+          <h2 id="security-modal-title" class="font-headline text-title-lg text-light-on-surface">Security &amp; Active Sessions</h2>
+          <p class="font-body text-body-sm text-light-on-surface-variant">Manage your password and active sign-in sessions.</p>
+        </div>
+        <button id="close-security-btn" type="button" class="w-9 h-9 rounded-full inline-flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container cursor-pointer">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <!-- Change Password -->
+      <section class="flex flex-col gap-gutter-md">
+        <h3 class="font-headline text-title-md text-light-on-surface">Change Password</h3>
+        <form id="change-password-form" class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md" novalidate>
+          <input id="pw-current" type="password" required placeholder="Current password" class="px-gutter-md py-2.5 rounded-md bg-light-surface border border-light-outline-variant text-body-md focus:outline-none focus:border-light-primary">
+          <input id="pw-new" type="password" required placeholder="New password (8+ chars)" class="px-gutter-md py-2.5 rounded-md bg-light-surface border border-light-outline-variant text-body-md focus:outline-none focus:border-light-primary">
+          <input id="pw-confirm" type="password" required placeholder="Confirm new password" class="px-gutter-md py-2.5 rounded-md bg-light-surface border border-light-outline-variant text-body-md focus:outline-none focus:border-light-primary">
+          <div class="sm:col-span-3 flex flex-wrap items-center justify-between gap-gutter-sm">
+            <p id="pw-feedback" hidden class="text-body-sm"></p>
+            <button type="submit" class="ml-auto px-gutter-lg py-2 rounded-full bg-light-primary text-light-on-primary text-label-md hover:bg-light-primary-container cursor-pointer">Update Password</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Active Sessions -->
+      <section class="flex flex-col gap-gutter-md border-t border-light-outline-variant/60 pt-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <h3 class="font-headline text-title-md text-light-on-surface">Active Sessions</h3>
+          <button id="revoke-others-btn" type="button" class="px-gutter-md py-1.5 rounded-full bg-light-error-container text-light-on-error-container text-label-md hover:opacity-90 cursor-pointer">Sign Out Other Devices</button>
+        </div>
+        <ul id="sessions-list" class="flex flex-col gap-gutter-sm"></ul>
+      </section>
+    </div>
+  </div>
+
+  <!-- Delete Account Modal (2-step confirmation) -->
+  <div id="delete-account-modal" hidden class="fixed inset-0 z-40 bg-black/40 backdrop-blur-xs flex items-center justify-center p-gutter-md">
+    <div role="dialog" aria-modal="true" aria-labelledby="delete-modal-title" class="w-full max-w-md rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-gutter-xl shadow-xl flex flex-col gap-gutter-md">
+      <div class="flex items-center justify-between">
+        <h2 id="delete-modal-title" class="font-headline text-title-lg text-light-error">Delete Account</h2>
+        <button id="close-delete-btn" type="button" class="w-9 h-9 rounded-full inline-flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container cursor-pointer">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <!-- Step 1: Type confirmation phrase -->
+      <div id="delete-step-1" class="flex flex-col gap-gutter-md">
+        <p class="font-body text-body-md text-light-on-surface-variant">
+          This will permanently delete your account, all recorded expenses, and active sessions.
+          To continue, type <strong class="text-light-on-surface">yes, delete the account</strong> below.
+        </p>
+        <input id="delete-confirm-input" type="text" autocomplete="off" placeholder="yes, delete the account" class="px-gutter-md py-2.5 rounded-md bg-light-surface border border-light-outline-variant text-body-md focus:outline-none focus:border-light-error">
+        <p id="delete-step1-error" role="alert" hidden class="text-body-sm text-light-error"></p>
+        <div class="flex justify-end gap-gutter-sm">
+          <button id="cancel-delete-1-btn" type="button" class="px-gutter-md py-2 rounded-full text-label-md text-light-on-surface-variant hover:bg-light-surface-container cursor-pointer">Cancel</button>
+          <button id="delete-step1-next-btn" type="button" class="px-gutter-lg py-2 rounded-full bg-light-error text-light-on-error text-label-md hover:opacity-90 cursor-pointer">Continue</button>
+        </div>
+      </div>
+
+      <!-- Step 2: Final OK / Yes confirmation -->
+      <div id="delete-step-2" hidden class="flex flex-col gap-gutter-md">
+        <p class="font-body text-body-md text-light-on-surface">
+          Final confirmation: Are you sure you want to permanently delete your account? This action cannot be undone.
+        </p>
+        <p id="delete-step2-error" role="alert" hidden class="text-body-sm text-light-error"></p>
+        <div class="flex justify-end gap-gutter-sm">
+          <button id="cancel-delete-2-btn" type="button" class="px-gutter-md py-2 rounded-full text-label-md text-light-on-surface-variant hover:bg-light-surface-container cursor-pointer">Cancel</button>
+          <button id="delete-confirm-final-btn" type="button" class="px-gutter-lg py-2 rounded-full bg-light-error text-light-on-error text-label-md hover:opacity-90 cursor-pointer">OK, Delete Account</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Monthly Budget Modal -->
+  <div id="budget-modal" hidden class="fixed inset-0 z-40 bg-black/40 backdrop-blur-xs flex items-center justify-center p-gutter-md">
+    <div role="dialog" aria-modal="true" aria-labelledby="budget-modal-title" class="w-full max-w-md rounded-xl bg-light-surface-container-lowest border border-light-outline-variant p-gutter-xl shadow-xl flex flex-col gap-gutter-md">
+      <div class="flex items-center justify-between">
+        <h2 id="budget-modal-title" class="font-headline text-title-lg text-light-on-surface">Monthly Budget Target</h2>
+        <button id="close-budget-btn" type="button" class="w-9 h-9 rounded-full inline-flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container cursor-pointer">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+      <form id="budget-form" class="flex flex-col gap-gutter-md" novalidate>
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="text-label-md text-light-on-surface-variant">Target Amount (₹)</span>
+          <input id="budget-input" type="number" step="1" min="1" required class="px-gutter-md py-2.5 rounded-md bg-light-surface border border-light-outline-variant font-mono text-mono-md focus:outline-none focus:border-light-primary">
+        </label>
+        <p id="budget-error" role="alert" hidden class="text-body-sm text-light-error"></p>
+        <div class="flex justify-end gap-gutter-sm">
+          <button id="cancel-budget-btn" type="button" class="px-gutter-md py-2 rounded-full text-label-md text-light-on-surface-variant hover:bg-light-surface-container cursor-pointer">Cancel</button>
+          <button type="submit" class="px-gutter-lg py-2 rounded-full bg-light-primary text-light-on-primary text-label-md hover:bg-light-primary-container cursor-pointer">Save Budget</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const CATEGORY_COLORS = {
+        'Housing & Utilities': '#005C55',
+        'Food & Dining': '#0F766E',
+        'Transport': '#DEA02B',
+        'Shopping': '#FDBA45',
+        'Subscriptions': '#466460',
+        'Health': '#6E7977',
+        'Entertainment': '#8D6100',
+        'Other': '#3E4947',
+      };
+      const FALLBACK_COLORS = ['#005C55', '#0F766E', '#DEA02B', '#FDBA45', '#466460', '#6E7977'];
+
+      const now = new Date();
+      const today = now.toISOString().slice(0, 10);
+      const currentYm = today.slice(0, 7);
+      document.getElementById('exp-date').value = today;
+
+      let selectedMonth = currentYm;
+      let currentRange = '6m';
+      let monthlyBudgetCents = 450000;
+      let latestSummary = { totalCents: 0, thisMonthCents: 0, count: 0, byCategory: {}, byMonth: {}, byMonthCategory: {} };
+
+      const formatMoney = (cents) =>
+        '₹' + (cents / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+      const formatCompact = (amount) =>
+        amount >= 100000
+          ? '₹' + (amount / 100000).toFixed(1) + 'L'
+          : amount >= 1000
+            ? '₹' + (amount / 1000).toFixed(1) + 'k'
+            : '₹' + Math.round(amount);
+
+      function getCsrfToken() {
+        const match = document.cookie.match(/(?:^|;\s*)ef_csrf=([^;]+)/);
+        return match ? decodeURIComponent(match[1]) : '';
+      }
+
+      function ymOffset(baseYm, deltaMonths) {
+        const [y, m] = baseYm.split('-').map(Number);
+        const d = new Date(Date.UTC(y, m - 1 + deltaMonths, 1));
+        return d.toISOString().slice(0, 7);
+      }
+
+      function formatYmLabel(ym, short = false) {
+        const [y, m] = ym.split('-').map(Number);
+        const d = new Date(Date.UTC(y, m - 1, 1));
+        return d.toLocaleDateString('en-US', short
+          ? { month: 'short', timeZone: 'UTC' }
+          : { month: 'short', year: 'numeric', timeZone: 'UTC' });
+      }
+
+      function daysInYm(ym) {
+        const [y, m] = ym.split('-').map(Number);
+        if (ym === currentYm) return Math.max(1, now.getUTCDate());
+        return new Date(Date.UTC(y, m, 0)).getUTCDate();
+      }
+
+      function renderMonthSwitcher() {
+        const container = document.getElementById('month-switcher');
+        container.innerHTML = '';
+        const months = [ymOffset(currentYm, -2), ymOffset(currentYm, -1), currentYm];
+        months.forEach((ym) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.monthBtn = ym;
+          const active = ym === selectedMonth;
+          btn.setAttribute('aria-pressed', String(active));
+          btn.className = active
+            ? 'px-gutter-md py-1.5 rounded-full bg-light-surface-container-lowest text-light-primary shadow-sm font-body text-label-md transition-colors duration-state-change cursor-pointer'
+            : 'px-gutter-md py-1.5 rounded-full text-light-on-surface-variant hover:text-light-on-surface font-body text-label-md transition-colors duration-state-change cursor-pointer';
+          btn.textContent = formatYmLabel(ym);
+          btn.addEventListener('click', () => {
+            selectedMonth = ym;
+            renderAnalytics();
+          });
+          container.appendChild(btn);
+        });
+      }
+
+      function renderAnalytics() {
+        renderMonthSwitcher();
+
+        const byMonth = latestSummary.byMonth || {};
+        const byMonthCat = latestSummary.byMonthCategory || {};
+        const monthCents = byMonth[selectedMonth] || 0;
+        const prevYm = ymOffset(selectedMonth, -1);
+        const prevCents = byMonth[prevYm] || 0;
+
+        // KPI 1: Total Spent + Delta
+        document.getElementById('kpi-total').textContent = formatMoney(monthCents);
+        const deltaEl = document.getElementById('kpi-delta');
+        if (prevCents > 0) {
+          const pct = ((monthCents - prevCents) / prevCents) * 100;
+          const sign = pct > 0 ? '+' : '';
+          deltaEl.textContent = `${sign}${pct.toFixed(1)}% vs ${formatYmLabel(prevYm, true)}`;
+        } else {
+          deltaEl.textContent = monthCents > 0 ? 'New month' : '—';
+        }
+
+        // KPI 2: Monthly Budget
+        const budgetPct = monthlyBudgetCents > 0 ? Math.min(100, Math.round((monthCents / monthlyBudgetCents) * 100)) : 0;
+        document.getElementById('kpi-budget').textContent = formatMoney(monthlyBudgetCents);
+        document.getElementById('kpi-budget-pct').textContent = `${budgetPct}% used`;
+        const barEl = document.getElementById('kpi-budget-bar');
+        barEl.style.width = `${budgetPct}%`;
+        barEl.className = budgetPct >= 95
+          ? 'h-full rounded-full bg-light-error transition-all duration-surface-enter'
+          : 'h-full rounded-full bg-light-primary transition-all duration-surface-enter';
+        document.getElementById('monthly-subtitle').textContent =
+          `Spending vs. ${formatMoney(monthlyBudgetCents)} monthly budget target`;
+
+        // KPI 3: Top Category
+        const catMap = byMonthCat[selectedMonth] || {};
+        const catEntries = Object.entries(catMap).sort((a, b) => b[1] - a[1]);
+        if (catEntries.length === 0) {
+          document.getElementById('kpi-top-cat').textContent = '—';
+          document.getElementById('kpi-top-cat-val').textContent = 'No expenses this month';
+        } else {
+          const [topName, topCents] = catEntries[0];
+          const share = monthCents > 0 ? ((topCents / monthCents) * 100).toFixed(1) : '0.0';
+          document.getElementById('kpi-top-cat').textContent = topName;
+          document.getElementById('kpi-top-cat-val').textContent = `${formatMoney(topCents)} (${share}% of total)`;
+        }
+
+        // KPI 4: Daily Average
+        const days = daysInYm(selectedMonth);
+        document.getElementById('kpi-daily').textContent = formatMoney(Math.round(monthCents / days));
+        document.getElementById('kpi-days').textContent = `${days} days`;
+
+        // Monthly Bar Chart
+        renderMonthlyChart(byMonth);
+
+        // Categorical Donut & List
+        document.getElementById('cat-month-badge').textContent = formatYmLabel(selectedMonth);
+        document.getElementById('donut-total').textContent = formatMoney(monthCents);
+        document.getElementById('bar-readout').textContent = `${formatYmLabel(selectedMonth)}: ${formatMoney(monthCents)}`;
+        renderCategoryPanel(catEntries, monthCents);
+      }
+
+      function renderMonthlyChart(byMonth) {
+        const count = currentRange === '6m' ? 6 : 12;
+        const series = [];
+        for (let i = -(count - 1); i <= 0; i++) {
+          const ym = ymOffset(currentYm, i);
+          series.push({
+            ym,
+            label: formatYmLabel(ym, true),
+            dollars: (byMonth[ym] || 0) / 100,
+          });
+        }
+
+        const budgetDollars = monthlyBudgetCents / 100;
+        const maxSeries = Math.max(0, ...series.map((s) => s.dollars));
+        const maxVal = Math.max(100, budgetDollars, maxSeries * 1.1);
+
+        // Y-axis labels
+        const yLabelsGroup = document.getElementById('y-axis-labels');
+        yLabelsGroup.innerHTML = '';
+        const yPositions = [24, 79, 134, 189, 234];
+        const fracs = [1, 0.75, 0.5, 0.25, 0];
+        yPositions.forEach((yPos, idx) => {
+          const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          t.setAttribute('x', '48');
+          t.setAttribute('y', String(yPos));
+          t.setAttribute('text-anchor', 'end');
+          t.setAttribute('fill', '#3E4947');
+          t.setAttribute('font-family', 'Red Hat Mono, monospace');
+          t.setAttribute('font-size', '11');
+          t.textContent = formatCompact(maxVal * fracs[idx]);
+          yLabelsGroup.appendChild(t);
+        });
+
+        // Budget target line
+        const baseY = 230;
+        const maxBarH = 210;
+        const budgetY = baseY - (budgetDollars / maxVal) * maxBarH;
+        const targetLine = document.getElementById('budget-target-line');
+        targetLine.setAttribute('y1', budgetY.toFixed(1));
+        targetLine.setAttribute('y2', budgetY.toFixed(1));
+
+        // Bars
+        const barsGroup = document.getElementById('monthly-bars');
+        barsGroup.innerHTML = '';
+        const chartLeft = 68;
+        const chartRight = 612;
+        const slotW = (chartRight - chartLeft) / series.length;
+        const barW = Math.min(44, slotW * 0.56);
+
+        series.forEach((item, idx) => {
+          const x = chartLeft + idx * slotW + (slotW - barW) / 2;
+          const h = item.dollars > 0 ? Math.max(8, (item.dollars / maxVal) * maxBarH) : 4;
+          const y = baseY - h;
+          const isSelected = item.ym === selectedMonth;
+
+          const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+          g.style.cursor = 'pointer';
+
+          const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+          rect.setAttribute('x', x.toFixed(1));
+          rect.setAttribute('y', y.toFixed(1));
+          rect.setAttribute('width', barW.toFixed(1));
+          rect.setAttribute('height', h.toFixed(1));
+          rect.setAttribute('rx', '6');
+          rect.setAttribute('fill', isSelected ? '#DEA02B' : '#005C55');
+
+          const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          text.setAttribute('x', (x + barW / 2).toFixed(1));
+          text.setAttribute('y', '249');
+          text.setAttribute('text-anchor', 'middle');
+          text.setAttribute('fill', isSelected ? '#181C1C' : '#3E4947');
+          text.setAttribute('font-family', 'Instrument Sans, sans-serif');
+          text.setAttribute('font-size', '12');
+          text.setAttribute('font-weight', isSelected ? '600' : '400');
+          text.textContent = item.label;
+
+          g.addEventListener('click', () => {
+            selectedMonth = item.ym;
+            renderAnalytics();
+          });
+
+          g.append(rect, text);
+          barsGroup.appendChild(g);
+        });
+      }
+
+      function renderCategoryPanel(catEntries, monthCents) {
+        const donutSegments = document.getElementById('donut-segments');
+        const categoryList = document.getElementById('category-list');
+        donutSegments.innerHTML = '';
+        categoryList.innerHTML = '';
+
+        if (catEntries.length === 0 || monthCents === 0) {
+          const emptyLi = document.createElement('li');
+          emptyLi.className = 'text-center py-4 font-body text-body-sm text-light-on-surface-variant';
+          emptyLi.textContent = 'No spending recorded for this month.';
+          categoryList.appendChild(emptyLi);
+          return;
+        }
+
+        const radius = 68;
+        const circumference = 2 * Math.PI * radius;
+        let offset = 0;
+
+        catEntries.forEach(([name, cents], idx) => {
+          const pct = (cents / monthCents) * 100;
+          const color = CATEGORY_COLORS[name] || FALLBACK_COLORS[idx % FALLBACK_COLORS.length];
+          const dash = (pct / 100) * circumference;
+
+          const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          circle.setAttribute('cx', '90');
+          circle.setAttribute('cy', '90');
+          circle.setAttribute('r', String(radius));
+          circle.setAttribute('fill', 'none');
+          circle.setAttribute('stroke', color);
+          circle.setAttribute('stroke-width', '22');
+          circle.setAttribute('stroke-dasharray', `${dash.toFixed(2)} ${(circumference - dash).toFixed(2)}`);
+          circle.setAttribute('stroke-dashoffset', (-offset).toFixed(2));
+          donutSegments.appendChild(circle);
+          offset += dash;
+
+          const li = document.createElement('li');
+          li.className = 'flex items-center justify-between gap-gutter-sm py-1';
+
+          const leftDiv = document.createElement('div');
+          leftDiv.className = 'flex items-center gap-gutter-sm min-w-0';
+          const dot = document.createElement('span');
+          dot.className = 'w-2.5 h-2.5 rounded-full shrink-0';
+          dot.style.backgroundColor = color;
+          const nameSpan = document.createElement('span');
+          nameSpan.className = 'font-body text-body-md text-light-on-surface truncate';
+          nameSpan.textContent = name;
+          leftDiv.append(dot, nameSpan);
+
+          const rightDiv = document.createElement('div');
+          rightDiv.className = 'flex items-center gap-gutter-md shrink-0';
+          const pctSpan = document.createElement('span');
+          pctSpan.className = 'font-mono text-body-sm text-light-on-surface-variant tabular-nums';
+          pctSpan.textContent = `${pct.toFixed(1)}%`;
+          const amtSpan = document.createElement('span');
+          amtSpan.className = 'font-mono text-label-lg text-light-on-surface tabular-nums text-right';
+          amtSpan.textContent = formatMoney(cents);
+          rightDiv.append(pctSpan, amtSpan);
+
+          li.append(leftDiv, rightDiv);
+          categoryList.appendChild(li);
+        });
+      }
+
+      async function ensureAuth() {
+        const res = await fetch('/api/auth/me');
+        if (!res.ok) {
+          window.location.replace('/');
+          return null;
+        }
+        const data = await res.json();
+        const username = data.user.username;
+        document.getElementById('current-username').textContent = username;
+        document.getElementById('user-avatar').textContent = username.slice(0, 1).toUpperCase();
+        if (typeof data.user.monthly_budget_cents === 'number') {
+          monthlyBudgetCents = data.user.monthly_budget_cents;
+        }
+        return data.user;
+      }
+
+      async function loadExpenses() {
+        const category = document.getElementById('filter-category').value;
+        const search = document.getElementById('filter-search').value.trim();
+        const params = new URLSearchParams();
+        if (category && category !== 'All') params.set('category', category);
+        if (search) params.set('search', search);
+
+        const res = await fetch('/api/expenses?' + params.toString());
+        if (res.status === 401) {
+          window.location.replace('/');
+          return;
+        }
+        const data = await res.json();
+        latestSummary = data.summary || latestSummary;
+        renderAnalytics();
+        renderTable(data.expenses);
+      }
+
+      function renderTable(expenses) {
+        const tbody = document.getElementById('expenses-tbody');
+        const empty = document.getElementById('empty-state');
+        const table = document.getElementById('expenses-table');
+        tbody.innerHTML = '';
+
+        if (!expenses || expenses.length === 0) {
+          empty.hidden = false;
+          table.hidden = true;
+          return;
+        }
+        empty.hidden = true;
+        table.hidden = false;
+
+        for (const item of expenses) {
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-light-surface-container-low/60 transition-colors';
+
+          const tdTitle = document.createElement('td');
+          tdTitle.className = 'py-3.5 pr-gutter-md';
+          const titleDiv = document.createElement('div');
+          titleDiv.className = 'font-medium text-light-on-surface';
+          titleDiv.textContent = item.title;
+          tdTitle.appendChild(titleDiv);
+          if (item.notes) {
+            const noteDiv = document.createElement('div');
+            noteDiv.className = 'text-body-sm text-light-on-surface-variant';
+            noteDiv.textContent = item.notes;
+            tdTitle.appendChild(noteDiv);
+          }
+
+          const tdCat = document.createElement('td');
+          tdCat.className = 'py-3.5 px-gutter-md';
+          const badge = document.createElement('span');
+          badge.className = 'inline-block px-2.5 py-1 rounded-full bg-light-surface-container-low text-light-on-surface-variant font-body text-label-sm';
+          badge.textContent = item.category;
+          tdCat.appendChild(badge);
+
+          const tdDate = document.createElement('td');
+          tdDate.className = 'py-3.5 px-gutter-md font-body text-body-sm text-light-on-surface-variant tabular-nums';
+          tdDate.textContent = item.expense_date;
+
+          const tdAmt = document.createElement('td');
+          tdAmt.className = 'py-3.5 px-gutter-md text-right font-mono text-mono-md text-light-on-surface tabular-nums';
+          tdAmt.textContent = '-' + formatMoney(item.amount_cents);
+
+          const tdActions = document.createElement('td');
+          tdActions.className = 'py-3.5 pl-gutter-md text-right whitespace-nowrap';
+
+          const editBtn = document.createElement('button');
+          editBtn.type = 'button';
+          editBtn.className = 'inline-flex items-center justify-center w-8 h-8 rounded-full text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-primary cursor-pointer';
+          editBtn.title = 'Edit expense';
+          editBtn.innerHTML = '<span class="material-symbols-outlined text-title-md">edit</span>';
+          editBtn.addEventListener('click', () => startEdit(item));
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'inline-flex items-center justify-center w-8 h-8 rounded-full text-light-on-surface-variant hover:bg-light-error-container hover:text-light-error cursor-pointer';
+          delBtn.title = 'Delete expense';
+          delBtn.innerHTML = '<span class="material-symbols-outlined text-title-md">delete</span>';
+          delBtn.addEventListener('click', () => deleteExpense(item.id));
+
+          tdActions.append(editBtn, delBtn);
+          tr.append(tdTitle, tdCat, tdDate, tdAmt, tdActions);
+          tbody.appendChild(tr);
+        }
+      }
+
+      function startEdit(item) {
+        document.getElementById('editing-id').value = String(item.id);
+        document.getElementById('exp-title').value = item.title;
+        document.getElementById('exp-amount').value = (item.amount_cents / 100).toFixed(2);
+        document.getElementById('exp-category').value = item.category;
+        document.getElementById('exp-date').value = item.expense_date;
+        document.getElementById('exp-notes').value = item.notes || '';
+        document.getElementById('form-heading').textContent = 'Edit Expense';
+        document.getElementById('exp-submit-label').textContent = 'Update Expense';
+        document.getElementById('cancel-edit-btn').hidden = false;
+        document.getElementById('expenses').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+
+      function resetForm() {
+        document.getElementById('editing-id').value = '';
+        document.getElementById('expense-form').reset();
+        document.getElementById('exp-date').value = today;
+        document.getElementById('form-heading').textContent = 'Add Expense';
+        document.getElementById('exp-submit-label').textContent = 'Save Expense';
+        document.getElementById('cancel-edit-btn').hidden = true;
+        document.getElementById('exp-error').hidden = true;
+      }
+
+      async function deleteExpense(id) {
+        const res = await fetch('/api/expenses/' + id, {
+          method: 'DELETE',
+          headers: { 'X-CSRF-Token': getCsrfToken() },
+        });
+        if (res.ok) {
+          if (document.getElementById('editing-id').value === String(id)) {
+            resetForm();
+          }
+          await loadExpenses();
+        }
+      }
+
+      // Range tabs (6m / 12m)
+      const tab6m = document.getElementById('tab-6m');
+      const tab12m = document.getElementById('tab-12m');
+      function setRange(range) {
+        currentRange = range;
+        const is6m = range === '6m';
+        tab6m.setAttribute('aria-selected', String(is6m));
+        tab6m.setAttribute('tabindex', is6m ? '0' : '-1');
+        tab12m.setAttribute('aria-selected', String(!is6m));
+        tab12m.setAttribute('tabindex', !is6m ? '0' : '-1');
+        const active = ['bg-light-surface-container-lowest', 'text-light-primary', 'shadow-sm'];
+        const inactive = ['text-light-on-surface-variant'];
+        if (is6m) {
+          tab6m.classList.add(...active); tab6m.classList.remove(...inactive);
+          tab12m.classList.remove(...active); tab12m.classList.add(...inactive);
+        } else {
+          tab12m.classList.add(...active); tab12m.classList.remove(...inactive);
+          tab6m.classList.remove(...active); tab6m.classList.add(...inactive);
+        }
+        renderMonthlyChart(latestSummary.byMonth || {});
+      }
+      tab6m.addEventListener('click', () => setRange('6m'));
+      tab12m.addEventListener('click', () => setRange('12m'));
+
+      // Header Add Expense button
+      document.getElementById('header-add-btn').addEventListener('click', () => {
+        resetForm();
+        document.getElementById('expenses').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        document.getElementById('exp-title').focus();
+      });
+
+      document.getElementById('cancel-edit-btn').addEventListener('click', resetForm);
+
+      document.getElementById('expense-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const errEl = document.getElementById('exp-error');
+        errEl.hidden = true;
+
+        const id = document.getElementById('editing-id').value;
+        const payload = {
+          title: document.getElementById('exp-title').value.trim(),
+          amount: Number(document.getElementById('exp-amount').value),
+          category: document.getElementById('exp-category').value,
+          expense_date: document.getElementById('exp-date').value,
+          notes: document.getElementById('exp-notes').value.trim(),
+        };
+
+        const res = await fetch(id ? '/api/expenses/' + id : '/api/expenses', {
+          method: id ? 'PATCH' : 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': getCsrfToken(),
+          },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          errEl.textContent = data.error || 'Could not save expense.';
+          errEl.hidden = false;
+          return;
+        }
+        resetForm();
+        await loadExpenses();
+      });
+
+      document.getElementById('filter-category').addEventListener('change', loadExpenses);
+      document.getElementById('filter-search').addEventListener('input', loadExpenses);
+
+      // Security & Sessions Modal
+      const securityModal = document.getElementById('security-modal');
+      async function loadSessions() {
+        const res = await fetch('/api/auth/sessions');
+        if (!res.ok) return;
+        const data = await res.json();
+        const list = document.getElementById('sessions-list');
+        list.innerHTML = '';
+        (data.sessions || []).forEach((s) => {
+          const li = document.createElement('li');
+          li.className = 'flex items-center justify-between gap-gutter-md p-gutter-md rounded-lg bg-light-surface border border-light-outline-variant/60';
+
+          const info = document.createElement('div');
+          info.className = 'min-w-0 flex flex-col gap-0.5';
+          const top = document.createElement('div');
+          top.className = 'flex items-center gap-2';
+          const ua = document.createElement('span');
+          ua.className = 'font-body text-body-md text-light-on-surface truncate';
+          ua.textContent = s.user_agent || 'Web Session';
+          top.appendChild(ua);
+          if (s.current) {
+            const pill = document.createElement('span');
+            pill.className = 'px-2 py-0.5 rounded-full bg-light-secondary-container text-light-on-secondary-container text-label-sm shrink-0';
+            pill.textContent = 'Current';
+            top.appendChild(pill);
+          }
+          const meta = document.createElement('span');
+          meta.className = 'font-body text-body-sm text-light-on-surface-variant';
+          meta.textContent = `IP: ${s.ip_address || 'unknown'} · Expires ${new Date(s.expires_at).toLocaleDateString()}`;
+          info.append(top, meta);
+
+          const revokeBtn = document.createElement('button');
+          revokeBtn.type = 'button';
+          revokeBtn.className = 'px-3 py-1.5 rounded-full text-label-md text-light-error hover:bg-light-error-container shrink-0 cursor-pointer';
+          revokeBtn.textContent = s.current ? 'Sign Out' : 'Revoke';
+          revokeBtn.addEventListener('click', async () => {
+            const delRes = await fetch('/api/auth/sessions/' + encodeURIComponent(s.id), {
+              method: 'DELETE',
+              headers: { 'X-CSRF-Token': getCsrfToken() },
+            });
+            if (delRes.ok) {
+              const delData = await delRes.json();
+              if (delData.currentRevoked) {
+                window.location.replace('/');
+                return;
+              }
+              await loadSessions();
+            }
+          });
+
+          li.append(info, revokeBtn);
+          list.appendChild(li);
+        });
+      }
+
+      function openSecurityModal() {
+        securityModal.hidden = false;
+        loadSessions();
+      }
+      document.getElementById('nav-security-btn').addEventListener('click', openSecurityModal);
+      document.getElementById('mobile-security-btn').addEventListener('click', openSecurityModal);
+      document.getElementById('close-security-btn').addEventListener('click', () => {
+        securityModal.hidden = true;
+      });
+
+      document.getElementById('revoke-others-btn').addEventListener('click', async () => {
+        const res = await fetch('/api/auth/sessions', {
+          method: 'DELETE',
+          headers: { 'X-CSRF-Token': getCsrfToken() },
+        });
+        if (res.ok) await loadSessions();
+      });
+
+      document.getElementById('change-password-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fb = document.getElementById('pw-feedback');
+        fb.hidden = true;
+        const res = await fetch('/api/auth/change-password', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': getCsrfToken(),
+          },
+          body: JSON.stringify({
+            current_password: document.getElementById('pw-current').value,
+            new_password: document.getElementById('pw-new').value,
+            confirm_password: document.getElementById('pw-confirm').value,
+          }),
+        });
+        const data = await res.json();
+        fb.hidden = false;
+        if (!res.ok) {
+          fb.className = 'text-body-sm text-light-error';
+          fb.textContent = data.error || 'Could not update password.';
+          return;
+        }
+        fb.className = 'text-body-sm text-success';
+        fb.textContent = 'Password updated and other sessions revoked.';
+        e.target.reset();
+        await loadSessions();
+      });
+
+      // Profile Dropdown Menu
+      const profileBtn = document.getElementById('profile-menu-btn');
+      const profileMenu = document.getElementById('profile-menu');
+
+      function closeProfileMenu() {
+        profileMenu.hidden = true;
+        profileBtn.setAttribute('aria-expanded', 'false');
+      }
+
+      profileBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const nextHidden = !profileMenu.hidden;
+        profileMenu.hidden = nextHidden;
+        profileBtn.setAttribute('aria-expanded', String(!nextHidden));
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!profileMenu.hidden && !profileMenu.contains(e.target) && !profileBtn.contains(e.target)) {
+          closeProfileMenu();
+        }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeProfileMenu();
+          budgetModal.hidden = true;
+          securityModal.hidden = true;
+          deleteModal.hidden = true;
+        }
+      });
+
+      document.getElementById('menu-set-budget').addEventListener('click', () => {
+        closeProfileMenu();
+        openBudgetModal();
+      });
+
+      document.getElementById('menu-security').addEventListener('click', () => {
+        closeProfileMenu();
+        openSecurityModal();
+      });
+
+      document.getElementById('menu-logout').addEventListener('click', async () => {
+        closeProfileMenu();
+        await fetch('/api/auth/logout', {
+          method: 'POST',
+          headers: { 'X-CSRF-Token': getCsrfToken() },
+        });
+        window.location.replace('/');
+      });
+
+      // Delete Account Modal (2-step confirmation)
+      const deleteModal = document.getElementById('delete-account-modal');
+      const deleteStep1 = document.getElementById('delete-step-1');
+      const deleteStep2 = document.getElementById('delete-step-2');
+      const deleteInput = document.getElementById('delete-confirm-input');
+      const deleteStep1Err = document.getElementById('delete-step1-error');
+      const deleteStep2Err = document.getElementById('delete-step2-error');
+
+      function openDeleteModal() {
+        deleteInput.value = '';
+        deleteStep1Err.hidden = true;
+        deleteStep2Err.hidden = true;
+        deleteStep1.hidden = false;
+        deleteStep2.hidden = true;
+        deleteModal.hidden = false;
+        deleteInput.focus();
+      }
+
+      function closeDeleteModal() {
+        deleteModal.hidden = true;
+      }
+
+      document.getElementById('menu-delete-account').addEventListener('click', () => {
+        closeProfileMenu();
+        openDeleteModal();
+      });
+      document.getElementById('close-delete-btn').addEventListener('click', closeDeleteModal);
+      document.getElementById('cancel-delete-1-btn').addEventListener('click', closeDeleteModal);
+      document.getElementById('cancel-delete-2-btn').addEventListener('click', closeDeleteModal);
+
+      document.getElementById('delete-step1-next-btn').addEventListener('click', () => {
+        deleteStep1Err.hidden = true;
+        if (deleteInput.value.trim().toLowerCase() !== 'yes, delete the account') {
+          deleteStep1Err.textContent = 'Please type "yes, delete the account" exactly to continue.';
+          deleteStep1Err.hidden = false;
+          return;
+        }
+        deleteStep1.hidden = true;
+        deleteStep2.hidden = false;
+      });
+
+      document.getElementById('delete-confirm-final-btn').addEventListener('click', async () => {
+        deleteStep2Err.hidden = true;
+        const res = await fetch('/api/auth/account', {
+          method: 'DELETE',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': getCsrfToken(),
+          },
+          body: JSON.stringify({ confirm_phrase: deleteInput.value.trim() }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          deleteStep2Err.textContent = data.error || 'Could not delete account.';
+          deleteStep2Err.hidden = false;
+          return;
+        }
+        window.location.replace('/');
+      });
+
+      // Prevent mouse wheel scrolling from accidentally changing number inputs
+      ['budget-input', 'exp-amount'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.addEventListener('wheel', (e) => e.preventDefault(), { passive: false });
+        }
+      });
+
+      // Budget Modal
+      const budgetModal = document.getElementById('budget-modal');
+      function openBudgetModal() {
+        const input = document.getElementById('budget-input');
+        input.value = String(Math.round(monthlyBudgetCents / 100));
+        document.getElementById('budget-error').hidden = true;
+        budgetModal.hidden = false;
+        input.focus();
+      }
+      document.getElementById('nav-budgets-btn').addEventListener('click', openBudgetModal);
+      document.getElementById('edit-budget-btn').addEventListener('click', openBudgetModal);
+      document.getElementById('close-budget-btn').addEventListener('click', () => { budgetModal.hidden = true; });
+      document.getElementById('cancel-budget-btn').addEventListener('click', () => { budgetModal.hidden = true; });
+      budgetModal.addEventListener('click', (e) => {
+        if (e.target === budgetModal) budgetModal.hidden = true;
+      });
+      securityModal.addEventListener('click', (e) => {
+        if (e.target === securityModal) securityModal.hidden = true;
+      });
+      deleteModal.addEventListener('click', (e) => {
+        if (e.target === deleteModal) closeDeleteModal();
+      });
+
+      document.getElementById('budget-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const errEl = document.getElementById('budget-error');
+        errEl.hidden = true;
+        const amount = Number(document.getElementById('budget-input').value);
+        const res = await fetch('/api/auth/budget', {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': getCsrfToken(),
+          },
+          body: JSON.stringify({ monthly_budget: amount }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          errEl.textContent = data.error || 'Could not save budget.';
+          errEl.hidden = false;
+          return;
+        }
+        monthlyBudgetCents = data.monthly_budget_cents;
+        budgetModal.hidden = true;
+        renderAnalytics();
+      });
+
+      ensureAuth().then((user) => {
+        if (user) loadExpenses();
+      });
+    })();
+  </script>
+</body>
+</html>
