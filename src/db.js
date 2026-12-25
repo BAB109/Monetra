@@ -7,7 +7,13 @@ const { DatabaseSync } = require('node:sqlite');
  * @param {string} [dbPath]
  * @returns {DatabaseSync}
  */
-function initDb(dbPath = process.env.DB_PATH || path.join(__dirname, '..', 'data', 'expenseflow.db')) {
+function defaultDbPath() {
+  if (process.env.DB_PATH) return process.env.DB_PATH;
+  if (process.env.VERCEL) return '/tmp/expenseflow.db';
+  return path.join(__dirname, '..', 'data', 'expenseflow.db');
+}
+
+function initDb(dbPath = defaultDbPath()) {
   if (dbPath !== ':memory:') {
     fs.mkdirSync(path.dirname(dbPath), { recursive: true });
   }
