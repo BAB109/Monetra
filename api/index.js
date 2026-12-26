@@ -1,16 +1,19 @@
-let cachedApp;
+let cachedAppPromise;
 
-function getApp() {
-  if (!cachedApp) {
+async function getApp() {
+  if (!cachedAppPromise) {
     const { createApp } = require('../src/server');
-    cachedApp = createApp();
+    cachedAppPromise = createApp().catch((err) => {
+      cachedAppPromise = null;
+      throw err;
+    });
   }
-  return cachedApp;
+  return cachedAppPromise;
 }
 
-module.exports = (req, res) => {
+module.exports = async (req, res) => {
   try {
-    const { server } = getApp();
+    const { server } = await getApp();
     server.emit('request', req, res);
   } catch (err) {
     console.error('Vercel function error:', err);
