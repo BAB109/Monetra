@@ -1,4 +1,8 @@
-<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.ExpenseFlow" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.ExpenseFlowTracker" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">#005C55</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorSecondary">#DEA02B</item>
+        <item name="android:statusBarColor">#005C55</item>
+    </style>
 </resources>

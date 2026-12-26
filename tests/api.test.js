@@ -1,9 +1,26 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { newDb } = require('pg-mem');
 const { createApp } = require('../src/server');
 
 async function startTestServer(options = {}) {
-  const { server, db } = createApp({ dbPath: ':memory:', ...options });
+  let pool = options.pool;
+  let closePool = async () => {};
+
+  if (!pool) {
+    if (process.env.TEST_DATABASE_URL) {
+      const { Pool } = require('pg');
+      pool = new Pool({ connectionString: process.env.TEST_DATABASE_URL });
+      closePool = () => pool.end();
+    } else {
+      const mem = newDb();
+      const { Pool } = mem.adapters.createPg();
+      pool = new Pool();
+      closePool = () => pool.end();
+    }
+  }
+
+  const { server } = await createApp({ pool, ...options });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const { port } = server.address();
   const baseUrl = `http://127.0.0.1:${port}`;
@@ -11,8 +28,8 @@ async function startTestServer(options = {}) {
     baseUrl,
     close: () =>
       new Promise((resolve) => {
-        server.close(() => {
-          db.close();
+        server.close(async () => {
+          await closePool();
           resolve();
         });
       }),
@@ -46,7 +63,7 @@ test('Auth, CSRF, Password Policy, and Expense CRUD end-to-end', async (t) => {
   assert.equal(healthRes.headers.get('x-content-type-options'), 'nosniff');
   assert.equal(healthRes.headers.get('x-frame-options'), 'DENY');
   assert.ok(healthRes.headers.get('content-security-policy'));
-  assert.deepEqual(await healthRes.json(), { ok: true });
+  assert.deepEqual(await healthRes.json(), { ok: true, database: 'postgres' });
 
   // Unauthenticated /me returns 401
   const unauthMe = await fetch(`${baseUrl}/api/auth/me`);
@@ -243,6 +260,37 @@ test('Auth, CSRF, Password Policy, and Expense CRUD end-to-end', async (t) => {
     headers: { Cookie: authB.cookie, 'X-CSRF-Token': authB.csrf },
   });
   assert.equal(delByB.status, 404);
+
+  // Untracked transactions API (for Android companion sync)
+  const untrackedCreate = await fetch(`${baseUrl}/api/untracked`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Cookie: authA.cookie,
+      'X-CSRF-Token': authA.csrf,
+    },
+    body: JSON.stringify({
+      source_app: 'com.bank.demo',
+      title: 'Airport Taxi',
+      amount: 28.5,
+      raw_text: 'Spent $28.50 at Airport Taxi',
+    }),
+  });
+  assert.equal(untrackedCreate.status, 201);
+  const createdTx = (await untrackedCreate.json()).transaction;
+  assert.equal(createdTx.amount_cents, 2850);
+
+  const untrackedList = await fetch(`${baseUrl}/api/untracked`, {
+    headers: { Cookie: authA.cookie },
+  });
+  assert.equal(untrackedList.status, 200);
+  assert.equal((await untrackedList.json()).transactions.length, 1);
+
+  const untrackedDel = await fetch(`${baseUrl}/api/untracked/${createdTx.id}`, {
+    method: 'DELETE',
+    headers: { Cookie: authA.cookie, 'X-CSRF-Token': authA.csrf },
+  });
+  assert.equal(untrackedDel.status, 200);
 
   // Delete by owner A
   const delByA = await fetch(`${baseUrl}/api/expenses/${exp1.id}`, {

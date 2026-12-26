@@ -1,9 +1,8 @@
-const { createApp } = require('../src/server');
-
 let cachedApp;
 
 function getApp() {
   if (!cachedApp) {
+    const { createApp } = require('../src/server');
     cachedApp = createApp();
   }
   return cachedApp;

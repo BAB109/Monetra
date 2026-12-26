@@ -1,5 +1,5 @@
-<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">ExpenseFlow</string>
-    <string name="notification_listener_label">ExpenseFlow Transaction Monitor</string>
+    <string name="app_name">ExpenseFlow Tracker</string>
+    <string name="listener_service_name">ExpenseFlow Transaction Listener</string>
+    <string name="default_server_url">http://10.0.2.2:3000</string>
 </resources>

@@ -1267,8 +1267,29 @@
         renderAnalytics();
       });
 
+      function applyQueryPrefill() {
+        const params = new URLSearchParams(window.location.search);
+        const title = params.get('title');
+        const amount = params.get('amount');
+        const notes = params.get('notes');
+        const category = params.get('category');
+        if (!title && !amount && !notes) return;
+
+        if (title) document.getElementById('exp-title').value = title;
+        if (amount && Number.isFinite(Number(amount))) document.getElementById('exp-amount').value = Number(amount).toFixed(2);
+        if (notes) document.getElementById('exp-notes').value = notes;
+        if (category) {
+          const sel = document.getElementById('exp-category');
+          if ([...sel.options].some((o) => o.value === category)) sel.value = category;
+        }
+        document.getElementById('expenses').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+
       ensureAuth().then((user) => {
-        if (user) loadExpenses();
+        if (user) {
+          loadExpenses();
+          applyQueryPrefill();
+        }
       });
     })();
   </script>

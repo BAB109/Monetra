@@ -47,10 +47,6 @@ function validatePasswordStrength(password) {
 }
 
 function hashToken(token) {
-  const secret = process.env.SESSION_SECRET;
-  if (secret) {
-    return crypto.createHmac('sha256', secret).update(token).digest('hex');
-  }
   return crypto.createHash('sha256').update(token).digest('hex');
 }
 
@@ -81,14 +77,14 @@ function isHttpsRequest(req) {
 }
 
 /**
- * Creates a new persisted session and returns `[sessionCookie, csrfCookie]`.
- * @param {import('node:sqlite').DatabaseSync} db
+ * Creates a new persisted session in PostgreSQL and returns `[sessionCookie, csrfCookie]`.
+ * @param {import('pg').Pool} db
  * @param {number} userId
  * @param {boolean} remember
  * @param {import('node:http').IncomingMessage} [req]
- * @returns {string[]}
+ * @returns {Promise<string[]>}
  */
-function createSessionCookies(db, userId, remember, req) {
+async function createSessionCookies(db, userId, remember, req) {
   const token = crypto.randomBytes(32).toString('hex');
   const csrfToken = crypto.randomBytes(24).toString('hex');
   const sessionId = crypto.randomUUID();
@@ -102,27 +98,25 @@ function createSessionCookies(db, userId, remember, req) {
   const ipAddress = String(rawIp).split(',')[0].trim().slice(0, 64);
 
   // Prune expired sessions opportunistically
-  db.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(now);
+  await db.query('DELETE FROM sessions WHERE expires_at <= $1', [now]);
 
-  db.prepare(
+  await db.query(
     `INSERT INTO sessions (token_hash, session_id, user_id, user_agent, ip_address, expires_at)
-     VALUES (?, ?, ?, ?, ?, ?)`
-  ).run(hashToken(token), sessionId, userId, userAgent, ipAddress, expiresAt);
+     VALUES ($1, $2, $3, $4, $5, $6)`,
+    [hashToken(token), sessionId, userId, userAgent, ipAddress, expiresAt]
+  );
 
   const secure = isHttpsRequest(req);
-  const isSecure = process.env.COOKIE_SECURE === 'true';
   const sessionParts = [
     `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}`,
     'Path=/',
     'HttpOnly',
     'SameSite=Lax',
-    ...(isSecure ? ['Secure'] : []),
   ];
   const csrfParts = [
     `${CSRF_COOKIE_NAME}=${encodeURIComponent(csrfToken)}`,
     'Path=/',
     'SameSite=Lax',
-    ...(isSecure ? ['Secure'] : []),
   ];
 
   if (secure) {
@@ -140,33 +134,33 @@ function createSessionCookies(db, userId, remember, req) {
 
 /**
  * Looks up the authenticated user for the current request, or returns null.
- * @param {import('node:sqlite').DatabaseSync} db
+ * @param {import('pg').Pool} db
  * @param {import('node:http').IncomingMessage} req
- * @returns {{ id: number, username: string, monthlyBudgetCents: number, tokenHash: string } | null}
+ * @returns {Promise<{ id: number, username: string, monthlyBudgetCents: number, tokenHash: string } | null>}
  */
-function getSessionUser(db, req) {
+async function getSessionUser(db, req) {
   const token = parseCookies(req)[SESSION_COOKIE_NAME];
   if (!token) return null;
   const tokenHash = hashToken(token);
 
-  const row = db
-    .prepare(
-      `SELECT u.id, u.username, u.monthly_budget_cents, s.expires_at
-       FROM sessions s
-       JOIN users u ON u.id = s.user_id
-       WHERE s.token_hash = ?`
-    )
-    .get(tokenHash);
+  const { rows } = await db.query(
+    `SELECT u.id, u.username, u.monthly_budget_cents, s.expires_at
+     FROM sessions s
+     JOIN users u ON u.id = s.user_id
+     WHERE s.token_hash = $1`,
+    [tokenHash]
+  );
 
+  const row = rows[0];
   if (!row) return null;
-  if (row.expires_at <= Date.now()) {
-    db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(tokenHash);
+  if (Number(row.expires_at) <= Date.now()) {
+    await db.query('DELETE FROM sessions WHERE token_hash = $1', [tokenHash]);
     return null;
   }
   return {
-    id: row.id,
+    id: Number(row.id),
     username: row.username,
-    monthlyBudgetCents: row.monthly_budget_cents,
+    monthlyBudgetCents: Number(row.monthly_budget_cents),
     tokenHash,
   };
 }
@@ -190,14 +184,14 @@ function verifyCsrf(req) {
 
 /**
  * Deletes the current session (if present) and returns clearing cookie headers.
- * @param {import('node:sqlite').DatabaseSync} db
+ * @param {import('pg').Pool} db
  * @param {import('node:http').IncomingMessage} req
- * @returns {string[]}
+ * @returns {Promise<string[]>}
  */
-function clearSessionCookies(db, req) {
+async function clearSessionCookies(db, req) {
   const token = parseCookies(req)[SESSION_COOKIE_NAME];
   if (token) {
-    db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(hashToken(token));
+    await db.query('DELETE FROM sessions WHERE token_hash = $1', [hashToken(token)]);
   }
   const securePart = isHttpsRequest(req) ? '; Secure' : '';
   return [

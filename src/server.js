@@ -129,7 +129,7 @@ function parseExpenseInput(body, partial = false) {
     }
     const cents = Math.round(amount * 100);
     if (cents <= 0) {
-      return { error: 'Amount must be at least ₹0.01.' };
+      return { error: 'Amount must be at least $0.01.' };
     }
     out.amount_cents = cents;
   }
@@ -197,11 +197,11 @@ function isSameOrigin(req) {
 }
 
 /**
- * Creates the ExpenseFlow HTTP server and backing SQLite database.
- * @param {{ dbPath?: string, authRateLimit?: { windowMs?: number, maxAttempts?: number } }} [options]
+ * Creates the ExpenseFlow HTTP server and backing PostgreSQL pool.
+ * @param {{ connectionString?: string, pool?: import('pg').Pool, authRateLimit?: { windowMs?: number, maxAttempts?: number } }} [options]
  */
-function createApp(options = {}) {
-  const db = initDb(options.dbPath);
+async function createApp(options = {}) {
+  const db = await initDb({ connectionString: options.connectionString, pool: options.pool });
   const checkAuthRate = createRateLimiter(
     options.authRateLimit || { windowMs: 60_000, maxAttempts: 20 }
   );
@@ -214,7 +214,8 @@ function createApp(options = {}) {
 
     try {
       if (pathname === '/api/health' && method === 'GET') {
-        return sendJson(res, 200, { ok: true });
+        await db.query('SELECT 1');
+        return sendJson(res, 200, { ok: true, database: 'postgres' });
       }
 
       if (pathname.startsWith('/api/') && !['GET', 'HEAD', 'OPTIONS'].includes(method)) {
@@ -255,24 +256,26 @@ function createApp(options = {}) {
           });
         }
 
-        const existing = db
-          .prepare('SELECT id FROM users WHERE LOWER(username) = LOWER(?)')
-          .get(username);
-        if (existing) {
+        const existingRes = await db.query(
+          'SELECT id FROM users WHERE LOWER(username) = LOWER($1)',
+          [username]
+        );
+        if (existingRes.rows.length > 0) {
           return sendJson(res, 409, { error: 'That username is already taken.' });
         }
 
         const passwordHash = hashPassword(password);
-        const result = db
-          .prepare('INSERT INTO users (username, password_hash) VALUES (?, ?)')
-          .run(username, passwordHash);
+        const insertRes = await db.query(
+          'INSERT INTO users (username, password_hash) VALUES ($1, $2) RETURNING id, username',
+          [username, passwordHash]
+        );
 
-        const userId = Number(result.lastInsertRowid);
-        const cookies = createSessionCookies(db, userId, false, req);
+        const createdUser = insertRes.rows[0];
+        const cookies = await createSessionCookies(db, Number(createdUser.id), false, req);
         return sendJson(
           res,
           201,
-          { user: { id: userId, username } },
+          { user: { id: Number(createdUser.id), username: createdUser.username } },
           { 'Set-Cookie': cookies }
         );
       }
@@ -299,34 +302,36 @@ function createApp(options = {}) {
           });
         }
 
-        const user = db
-          .prepare('SELECT id, username, password_hash FROM users WHERE LOWER(username) = LOWER(?)')
-          .get(username);
+        const userRes = await db.query(
+          'SELECT id, username, password_hash FROM users WHERE LOWER(username) = LOWER($1)',
+          [username]
+        );
+        const user = userRes.rows[0];
 
         if (!user || !verifyPassword(password, user.password_hash)) {
           return sendJson(res, 401, { error: 'Invalid username or password.' });
         }
 
-        const cookies = createSessionCookies(db, user.id, remember, req);
+        const cookies = await createSessionCookies(db, Number(user.id), remember, req);
         return sendJson(
           res,
           200,
-          { user: { id: user.id, username: user.username } },
+          { user: { id: Number(user.id), username: user.username } },
           { 'Set-Cookie': cookies }
         );
       }
 
       if (pathname === '/api/auth/logout' && method === 'POST') {
-        const user = getSessionUser(db, req);
+        const user = await getSessionUser(db, req);
         if (user && !verifyCsrf(req)) {
           return sendJson(res, 403, { error: 'Invalid or missing CSRF token.' });
         }
-        const cookies = clearSessionCookies(db, req);
+        const cookies = await clearSessionCookies(db, req);
         return sendJson(res, 200, { ok: true }, { 'Set-Cookie': cookies });
       }
 
       if (pathname === '/api/auth/me' && method === 'GET') {
-        const user = getSessionUser(db, req);
+        const user = await getSessionUser(db, req);
         if (!user) {
           return sendJson(res, 401, { error: 'Not authenticated.' });
         }
@@ -340,7 +345,7 @@ function createApp(options = {}) {
       }
 
       if (pathname === '/api/auth/budget' && method === 'PATCH') {
-        const user = getSessionUser(db, req);
+        const user = await getSessionUser(db, req);
         if (!user) {
           return sendJson(res, 401, { error: 'Authentication required.' });
         }
@@ -353,7 +358,7 @@ function createApp(options = {}) {
           return sendJson(res, 400, { error: 'Monthly budget must be a positive number.' });
         }
         const cents = Math.round(amount * 100);
-        db.prepare('UPDATE users SET monthly_budget_cents = ? WHERE id = ?').run(cents, user.id);
+        await db.query('UPDATE users SET monthly_budget_cents = $1 WHERE id = $2', [cents, user.id]);
         return sendJson(res, 200, { monthly_budget_cents: cents });
       }
 
@@ -367,7 +372,7 @@ function createApp(options = {}) {
             { 'Retry-After': String(rate.retryAfterSec) }
           );
         }
-        const user = getSessionUser(db, req);
+        const user = await getSessionUser(db, req);
         if (!user) {
           return sendJson(res, 401, { error: 'Authentication required.' });
         }
@@ -380,9 +385,8 @@ function createApp(options = {}) {
         const newPassword = typeof body.new_password === 'string' ? body.new_password : '';
         const confirmPassword = typeof body.confirm_password === 'string' ? body.confirm_password : '';
 
-        const row = db
-          .prepare('SELECT password_hash FROM users WHERE id = ?')
-          .get(user.id);
+        const rowRes = await db.query('SELECT password_hash FROM users WHERE id = $1', [user.id]);
+        const row = rowRes.rows[0];
         if (!row || !verifyPassword(currentPassword, row.password_hash)) {
           return sendJson(res, 401, { error: 'Current password is incorrect.' });
         }
@@ -395,31 +399,29 @@ function createApp(options = {}) {
           return sendJson(res, 400, { error: 'New passwords do not match.' });
         }
 
-        db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(
+        await db.query('UPDATE users SET password_hash = $1 WHERE id = $2', [
           hashPassword(newPassword),
-          user.id
-        );
-        // Revoke all other active sessions for this user
-        db.prepare('DELETE FROM sessions WHERE user_id = ? AND token_hash != ?').run(
           user.id,
-          user.tokenHash
-        );
+        ]);
+        await db.query('DELETE FROM sessions WHERE user_id = $1 AND token_hash != $2', [
+          user.id,
+          user.tokenHash,
+        ]);
 
         return sendJson(res, 200, { ok: true });
       }
 
       if (pathname === '/api/auth/sessions' && method === 'GET') {
-        const user = getSessionUser(db, req);
+        const user = await getSessionUser(db, req);
         if (!user) {
           return sendJson(res, 401, { error: 'Authentication required.' });
         }
-        const rows = db
-          .prepare(
-            `SELECT token_hash, session_id, user_agent, ip_address, expires_at, created_at
-             FROM sessions WHERE user_id = ? AND expires_at > ?
-             ORDER BY created_at DESC`
-          )
-          .all(user.id, Date.now());
+        const { rows } = await db.query(
+          `SELECT token_hash, session_id, user_agent, ip_address, expires_at, created_at
+           FROM sessions WHERE user_id = $1 AND expires_at > $2
+           ORDER BY created_at DESC`,
+          [user.id, Date.now()]
+        );
         return sendJson(res, 200, {
           sessions: rows.map((r) => ({
             id: r.session_id || r.token_hash.slice(0, 12),
@@ -427,28 +429,29 @@ function createApp(options = {}) {
             user_agent: r.user_agent || '',
             ip_address: r.ip_address || '',
             created_at: r.created_at,
-            expires_at: r.expires_at,
+            expires_at: Number(r.expires_at),
           })),
         });
       }
 
       if (pathname === '/api/auth/sessions' && method === 'DELETE') {
-        const user = getSessionUser(db, req);
+        const user = await getSessionUser(db, req);
         if (!user) {
           return sendJson(res, 401, { error: 'Authentication required.' });
         }
         if (!verifyCsrf(req)) {
           return sendJson(res, 403, { error: 'Invalid or missing CSRF token.' });
         }
-        const result = db
-          .prepare('DELETE FROM sessions WHERE user_id = ? AND token_hash != ?')
-          .run(user.id, user.tokenHash);
-        return sendJson(res, 200, { ok: true, revoked: result.changes });
+        const result = await db.query(
+          'DELETE FROM sessions WHERE user_id = $1 AND token_hash != $2',
+          [user.id, user.tokenHash]
+        );
+        return sendJson(res, 200, { ok: true, revoked: result.rowCount || 0 });
       }
 
       const sessionIdMatch = pathname.match(/^\/api\/auth\/sessions\/([a-zA-Z0-9-]+)$/);
       if (sessionIdMatch && method === 'DELETE') {
-        const user = getSessionUser(db, req);
+        const user = await getSessionUser(db, req);
         if (!user) {
           return sendJson(res, 401, { error: 'Authentication required.' });
         }
@@ -456,25 +459,27 @@ function createApp(options = {}) {
           return sendJson(res, 403, { error: 'Invalid or missing CSRF token.' });
         }
         const targetId = sessionIdMatch[1];
-        const target = db
-          .prepare('SELECT token_hash FROM sessions WHERE user_id = ? AND session_id = ?')
-          .get(user.id, targetId);
+        const targetRes = await db.query(
+          'SELECT token_hash FROM sessions WHERE user_id = $1 AND session_id = $2',
+          [user.id, targetId]
+        );
+        const target = targetRes.rows[0];
         if (!target) {
           return sendJson(res, 404, { error: 'Session not found.' });
         }
         if (target.token_hash === user.tokenHash) {
-          const cookies = clearSessionCookies(db, req);
+          const cookies = await clearSessionCookies(db, req);
           return sendJson(res, 200, { ok: true, currentRevoked: true }, { 'Set-Cookie': cookies });
         }
-        db.prepare('DELETE FROM sessions WHERE user_id = ? AND token_hash = ?').run(
+        await db.query('DELETE FROM sessions WHERE user_id = $1 AND token_hash = $2', [
           user.id,
-          target.token_hash
-        );
+          target.token_hash,
+        ]);
         return sendJson(res, 200, { ok: true, currentRevoked: false });
       }
 
       if (pathname === '/api/auth/account' && method === 'DELETE') {
-        const user = getSessionUser(db, req);
+        const user = await getSessionUser(db, req);
         if (!user) {
           return sendJson(res, 401, { error: 'Authentication required.' });
         }
@@ -488,14 +493,69 @@ function createApp(options = {}) {
             error: 'Please type "yes, delete the account" to confirm account deletion.',
           });
         }
-        const cookies = clearSessionCookies(db, req);
-        db.prepare('DELETE FROM users WHERE id = ?').run(user.id);
+        const cookies = await clearSessionCookies(db, req);
+        await db.query('DELETE FROM users WHERE id = $1', [user.id]);
         return sendJson(res, 200, { ok: true }, { 'Set-Cookie': cookies });
+      }
+
+      // --- Untracked transactions routes (authenticated) ---
+      if (pathname.startsWith('/api/untracked')) {
+        const user = await getSessionUser(db, req);
+        if (!user) {
+          return sendJson(res, 401, { error: 'Authentication required.' });
+        }
+        if (['POST', 'PATCH', 'DELETE'].includes(method) && !verifyCsrf(req)) {
+          return sendJson(res, 403, { error: 'Invalid or missing CSRF token.' });
+        }
+
+        if (pathname === '/api/untracked' && method === 'GET') {
+          const { rows } = await db.query(
+            `SELECT id, source_app, title, amount_cents, raw_text, detected_at, status, created_at
+             FROM untracked_transactions
+             WHERE user_id = $1 AND status = 'untracked'
+             ORDER BY detected_at DESC, id DESC`,
+            [user.id]
+          );
+          return sendJson(res, 200, { transactions: rows });
+        }
+
+        if (pathname === '/api/untracked' && method === 'POST') {
+          const body = await readJsonBody(req);
+          const title = typeof body.title === 'string' ? body.title.trim().slice(0, 120) : '';
+          const amount = Number(body.amount);
+          const sourceApp = typeof body.source_app === 'string' ? body.source_app.trim().slice(0, 120) : '';
+          const rawText = typeof body.raw_text === 'string' ? body.raw_text.trim().slice(0, 500) : '';
+          const detectedAt = Number.isFinite(Number(body.detected_at)) ? Number(body.detected_at) : Date.now();
+          if (!title || !Number.isFinite(amount) || amount <= 0) {
+            return sendJson(res, 400, { error: 'Valid title and positive amount are required.' });
+          }
+          const cents = Math.round(amount * 100);
+          const { rows } = await db.query(
+            `INSERT INTO untracked_transactions (user_id, source_app, title, amount_cents, raw_text, detected_at)
+             VALUES ($1, $2, $3, $4, $5, $6)
+             RETURNING id, source_app, title, amount_cents, raw_text, detected_at, status, created_at`,
+            [user.id, sourceApp, title, cents, rawText, detectedAt]
+          );
+          return sendJson(res, 201, { transaction: rows[0] });
+        }
+
+        const untrackedIdMatch = pathname.match(/^\/api\/untracked\/(\d+)$/);
+        if (untrackedIdMatch && method === 'DELETE') {
+          const txId = Number(untrackedIdMatch[1]);
+          const result = await db.query(
+            'DELETE FROM untracked_transactions WHERE id = $1 AND user_id = $2',
+            [txId, user.id]
+          );
+          if ((result.rowCount || 0) === 0) {
+            return sendJson(res, 404, { error: 'Untracked transaction not found.' });
+          }
+          return sendJson(res, 200, { ok: true });
+        }
       }
 
       // --- Expense routes (authenticated) ---
       if (pathname.startsWith('/api/expenses')) {
-        const user = getSessionUser(db, req);
+        const user = await getSessionUser(db, req);
         if (!user) {
           return sendJson(res, 401, { error: 'Authentication required.' });
         }
@@ -508,14 +568,13 @@ function createApp(options = {}) {
           const search = (url.searchParams.get('search') || '').trim();
           const month = (url.searchParams.get('month') || '').trim();
 
-          const allRows = db
-            .prepare(
-              `SELECT id, title, amount_cents, category, expense_date, notes, created_at
-               FROM expenses
-               WHERE user_id = ?
-               ORDER BY expense_date DESC, id DESC`
-            )
-            .all(user.id);
+          const { rows: allRows } = await db.query(
+            `SELECT id, title, amount_cents, category, expense_date, notes, created_at
+             FROM expenses
+             WHERE user_id = $1
+             ORDER BY expense_date DESC, id DESC`,
+            [user.id]
+          );
 
           const currentMonth = new Date().toISOString().slice(0, 7);
           let totalCents = 0;
@@ -525,16 +584,16 @@ function createApp(options = {}) {
           const byMonthCategory = {};
 
           for (const row of allRows) {
-            totalCents += row.amount_cents;
+            const cents = Number(row.amount_cents);
+            totalCents += cents;
             if (row.expense_date.startsWith(currentMonth)) {
-              thisMonthCents += row.amount_cents;
+              thisMonthCents += cents;
             }
-            byCategory[row.category] = (byCategory[row.category] || 0) + row.amount_cents;
+            byCategory[row.category] = (byCategory[row.category] || 0) + cents;
             const ym = row.expense_date.slice(0, 7);
-            byMonth[ym] = (byMonth[ym] || 0) + row.amount_cents;
+            byMonth[ym] = (byMonth[ym] || 0) + cents;
             if (!byMonthCategory[ym]) byMonthCategory[ym] = {};
-            byMonthCategory[ym][row.category] =
-              (byMonthCategory[ym][row.category] || 0) + row.amount_cents;
+            byMonthCategory[ym][row.category] = (byMonthCategory[ym][row.category] || 0) + cents;
           }
 
           const filtered = allRows.filter((row) => {
@@ -568,30 +627,24 @@ function createApp(options = {}) {
             return sendJson(res, 400, { error: parsed.error });
           }
           const { title, amount_cents, category, expense_date, notes } = parsed.data;
-          const result = db
-            .prepare(
-              `INSERT INTO expenses (user_id, title, amount_cents, category, expense_date, notes)
-               VALUES (?, ?, ?, ?, ?, ?)`
-            )
-            .run(user.id, title, amount_cents, category, expense_date, notes);
+          const { rows } = await db.query(
+            `INSERT INTO expenses (user_id, title, amount_cents, category, expense_date, notes)
+             VALUES ($1, $2, $3, $4, $5, $6)
+             RETURNING id, title, amount_cents, category, expense_date, notes, created_at`,
+            [user.id, title, amount_cents, category, expense_date, notes]
+          );
 
-          const created = db
-            .prepare(
-              `SELECT id, title, amount_cents, category, expense_date, notes, created_at
-               FROM expenses WHERE id = ? AND user_id = ?`
-            )
-            .get(Number(result.lastInsertRowid), user.id);
-
-          return sendJson(res, 201, { expense: created });
+          return sendJson(res, 201, { expense: rows[0] });
         }
 
         const idMatch = pathname.match(/^\/api\/expenses\/(\d+)$/);
         if (idMatch) {
           const expenseId = Number(idMatch[1]);
-          const existing = db
-            .prepare('SELECT id FROM expenses WHERE id = ? AND user_id = ?')
-            .get(expenseId, user.id);
-          if (!existing) {
+          const existingRes = await db.query(
+            'SELECT id FROM expenses WHERE id = $1 AND user_id = $2',
+            [expenseId, user.id]
+          );
+          if (existingRes.rows.length === 0) {
             return sendJson(res, 404, { error: 'Expense not found.' });
           }
 
@@ -605,25 +658,22 @@ function createApp(options = {}) {
             if (fields.length === 0) {
               return sendJson(res, 400, { error: 'No fields provided to update.' });
             }
-            const setClause = fields.map((f) => `${f} = ?`).join(', ');
+            const setClause = fields.map((f, idx) => `${f} = $${idx + 1}`).join(', ');
             const values = fields.map((f) => parsed.data[f]);
-            db.prepare(`UPDATE expenses SET ${setClause} WHERE id = ? AND user_id = ?`).run(
-              ...values,
-              expenseId,
-              user.id
+            const { rows } = await db.query(
+              `UPDATE expenses SET ${setClause}
+               WHERE id = $${fields.length + 1} AND user_id = $${fields.length + 2}
+               RETURNING id, title, amount_cents, category, expense_date, notes, created_at`,
+              [...values, expenseId, user.id]
             );
-
-            const updated = db
-              .prepare(
-                `SELECT id, title, amount_cents, category, expense_date, notes, created_at
-                 FROM expenses WHERE id = ? AND user_id = ?`
-              )
-              .get(expenseId, user.id);
-            return sendJson(res, 200, { expense: updated });
+            return sendJson(res, 200, { expense: rows[0] });
           }
 
           if (method === 'DELETE') {
-            db.prepare('DELETE FROM expenses WHERE id = ? AND user_id = ?').run(expenseId, user.id);
+            await db.query('DELETE FROM expenses WHERE id = $1 AND user_id = $2', [
+              expenseId,
+              user.id,
+            ]);
             return sendJson(res, 200, { ok: true });
           }
         }
@@ -650,15 +700,17 @@ function createApp(options = {}) {
 }
 
 if (require.main === module) {
-  const envPath = path.join(__dirname, '..', '.env');
-  if (fs.existsSync(envPath) && typeof process.loadEnvFile === 'function') {
-    process.loadEnvFile(envPath);
-  }
   const port = Number(process.env.PORT || 3000);
-  const { server } = createApp();
-  server.listen(port, () => {
-    console.log(`ExpenseFlow server running at http://localhost:${port}`);
-  });
+  createApp()
+    .then(({ server }) => {
+      server.listen(port, () => {
+        console.log(`ExpenseFlow server running at http://localhost:${port}`);
+      });
+    })
+    .catch((err) => {
+      console.error('Failed to start ExpenseFlow server:', err);
+      process.exit(1);
+    });
 }
 
 module.exports = { createApp };
